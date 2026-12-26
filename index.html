@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Stephanni Ferrarezi</title>
+<meta name="claude:search" content="Portfólio de uma engenheira eletricista e de dados. Mostra a geração real de uma usina solar e de um parque eólico do ONS hora a hora, com seletor de dias, um painel SCADA escuro, os cortes do ONS tratados como eventos de confiabilidade (MTBF, MTTR e disponibilidade) num mapa de calor por hora e dia, um simulador de manutenção, previsão solar com machine learning e o diagrama do pipeline. É um site de currículo interativo.">
 <meta name="description" content="Portfólio de Stephanni Ferrarezi: engenheira eletricista e engenheira de dados e IA aplicada à geração de energia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,15 +128,14 @@ section.sec + section.sec { border-top: 1px solid var(--rule); }
 .dia { margin-top: 20px !important; }
 
 /* "Um dia na rede": faixa de ponta a ponta com o céu de 0h a 24h */
-.dia { position: relative; margin: 64px 0 0; height: clamp(300px, 46vh, 460px); background: var(--night); }
-.dia canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: pan-y; }
+.dia { margin: 64px 0 0; }
+.dia canvas { width: 100%; height: clamp(240px, 36vh, 320px); display: block; cursor: crosshair; touch-action: pan-y; }
 .dia-info {
-  position: absolute; left: max(20px, calc(50% - 580px)); top: 22px; pointer-events: none;
-  color: #fff; text-shadow: 0 1px 12px rgba(10, 14, 40, .5);
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; color: var(--ink); font-weight: 600;
 }
-.dia-info .hora { font-family: var(--display); font-size: clamp(2rem, 4.4vw, 3.4rem); font-weight: 600; line-height: 1; letter-spacing: -.03em; }
-.dia-info .vals { display: flex; gap: 6px 22px; flex-wrap: wrap; margin-top: 10px; font-size: .95rem; font-weight: 600; }
-.dia-info .vals span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--c); vertical-align: -1px; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+.dia-info .hora { font-variant-numeric: tabular-nums; }
+
+.dia-info span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
 .dia-cap { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; padding-block: 14px 0; font-size: .88rem; color: var(--graphite); }
 .dia-cap b { color: var(--ink); font-weight: 600; }
 
@@ -200,23 +200,24 @@ section.sec + section.sec { border-top: 1px solid var(--rule); }
 /* projeto principal: campo dourado de ponta a ponta */
 .proj.featured {
   grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 56px;
-  border-radius: 0; padding: 56px 0; margin-bottom: 28px; background: var(--sunfield); color: #1b1300;
-  box-shadow: 0 0 0 100vmax var(--sunfield); clip-path: inset(0 -100vmax);
+  border-radius: 0; padding: 56px 0; margin-bottom: 28px; background: var(--sheet); color: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--sheet); clip-path: inset(0 -100vmax);
 }
-.proj.featured h3, .proj.featured .cat, .proj.featured p, .proj.featured a { color: #1b1300; }
+.proj.featured h3, .proj.featured p, .proj.featured a { color: var(--ink); }
 .proj.featured > .cat, .proj.featured > h3, .proj.featured > p, .proj.featured > .chips, .proj.featured > .links { grid-column: 1; }
 .proj.featured h3 { font-size: clamp(1.5rem, 2.8vw, 2.3rem); font-weight: 600; letter-spacing: -.025em; line-height: 1.08; }
-.proj.featured p.muted { color: #3d3000; }
-.proj.featured .chip { background: rgba(255,255,255,.55); color: #1b1300; }
+.proj.featured p.muted { color: var(--graphite); }
+.proj.featured .chip { background: var(--paper); color: var(--ink); }
 .proj.featured > .metrics { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
 .proj:not(.featured) .chip { background: var(--paper); }
 .proj .cat { font-size: .88rem; font-weight: 600; color: var(--graphite); }
 .proj .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-.metric { padding: 18px 20px 16px; background: rgba(255,255,255,.5); }
+.metric { padding: 18px 20px 16px; background: var(--paper); }
 .metric:first-child { border-radius: 18px 0 0 0; } .metric:nth-child(2) { border-radius: 0 18px 0 0; }
 .metric:nth-child(3) { border-radius: 0 0 0 18px; } .metric:nth-child(4) { border-radius: 0 0 18px 0; }
 .metric b { display: block; font-family: var(--display); font-size: clamp(1.8rem, 3.4vw, 2.8rem); font-weight: 600; line-height: 1.05; letter-spacing: -.03em; }
-.metric span { font-size: .88rem; color: #3d3000; }
+.metric span { font-size: .88rem; color: var(--graphite); }
+.proj.featured .metric b { color: var(--solar-ink); }
 .proj .links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: auto; padding-top: 4px; font-weight: 700; }
 .proj.soon { background: transparent; border: 1.5px dashed var(--rule); }
 .badge-soon { align-self: flex-start; font-size: .8rem; font-weight: 600; color: var(--graphite); background: var(--sheet); padding: 2px 10px; border-radius: 999px; }
@@ -403,6 +404,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       <a href="#experiencia">Experiência</a>
       <a href="#projetos">Projetos</a>
       <a href="#scada">SCADA</a>
+      <a href="#confiabilidade">Confiabilidade</a>
       <a href="#previsao">IA</a>
       <a href="#arquitetura">Arquitetura</a>
       <a href="#stack">Stack</a>
@@ -448,15 +450,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </div>
       </div>
     </div>
-    <figure class="dia" id="dia" aria-label="Um dia real da rede: geração solar e eólica hora a hora">
-      <canvas id="dia-cv" role="img" aria-label="Céu de 0h a 24h com a geração solar e eólica de cada hora. Passe o mouse ou o dedo para ver os valores."></canvas>
-      <div class="dia-info" aria-live="polite">
-        <div class="hora" id="dia-hora">--:--</div>
-        <div class="vals"><span style="--c: var(--solar)" id="dia-sol">Solar</span><span style="--c: var(--wind)" id="dia-vento">Eólica</span></div>
-      </div>
-    </figure>
     <div class="wrap">
-      <p class="dia-cap"><span id="dia-legenda">Um dia na rede, de meia-noite a meia-noite. Passe o mouse ou o dedo pelo céu para ver cada hora.</span><span id="dia-fonte">Dados ilustrativos</span></p>
+    <figure class="scope dia" id="dia" aria-label="Um dia real da rede: geração solar e eólica hora a hora">
+      <div class="scope-head"><span><b>Solar e eólica no mesmo dia</b> · potência ativa · MW × hora</span><span class="dia-info" aria-live="polite"><b class="hora" id="dia-hora">--:--</b><span style="--c: var(--solar)" id="dia-sol">Solar</span><span style="--c: var(--wind)" id="dia-vento">Eólica</span></span></div>
+      <canvas id="dia-cv" role="img" aria-label="Gráfico de 0h a 24h com a geração solar e eólica de cada hora. Passe o mouse ou o dedo para ver os valores."></canvas>
+      <div class="scope-legend"><span style="--c: var(--solar)">solar</span><span style="--c: var(--wind)">eólica</span></div>
+    </figure>
+      <p class="dia-cap"><span id="dia-legenda">Um dia na rede, de meia-noite a meia-noite. Passe o mouse ou o dedo pelo gráfico para ver cada hora.</span><span id="dia-fonte">Dados ilustrativos</span></p>
       <div class="hero-grid">
         <div class="charts">
           <figure class="scope fig-solar" aria-label="Curva ilustrativa de geração solar">
@@ -678,6 +678,112 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   </section>
 
   <!-- PREVISÃO (IA) -->
+  <section class="sec" id="confiabilidade">
+    <style>
+      .conf-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+      .conf-top h3 { font-size: clamp(1.3rem, 2.4vw, 1.8rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; max-width: 30ch; }
+      .pill { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--sheet); flex-wrap: wrap; }
+      .pill button { font: 600 .9rem var(--font); min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--graphite); cursor: pointer; }
+      .pill button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+      .conf-plantas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      .conf-plantas > * { min-width: 0; }
+      .fig-c-sol { --serie: var(--solar); }
+      .fig-c-eol { --serie: var(--wind); }
+      .conf-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 4px 0 16px; }
+      .conf-kpis div { background: var(--paper); padding: 12px 14px; }
+      .conf-kpis div:first-child { border-radius: 14px 0 0 0; } .conf-kpis div:nth-child(3) { border-radius: 0 14px 0 0; }
+      .conf-kpis div:nth-child(4) { border-radius: 0 0 0 14px; } .conf-kpis div:nth-child(6) { border-radius: 0 0 14px 0; }
+      .conf-kpis b { display: block; font-family: var(--display); font-size: clamp(1.05rem, 1.8vw, 1.4rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; }
+      .conf-kpis span { font-size: .8rem; color: var(--graphite); line-height: 1.3; display: block; }
+      .carpet { width: 100%; height: 230px; display: block; cursor: crosshair; touch-action: pan-y; }
+      .conf-nota { margin-top: 14px; font-size: .86rem; color: var(--graphite); }
+      .sim { margin-top: 72px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px 56px; align-items: start; }
+      .sim > * { min-width: 0; }
+      .sim h3 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
+      .sim .ctl { display: grid; gap: 18px; margin-top: 24px; }
+      .sim label { display: grid; gap: 6px; font-weight: 600; font-size: .95rem; }
+      .sim label output { font-family: var(--display); font-weight: 600; }
+      .sim label { gap: 2px; }
+      .sim label small { font-weight: 400; color: var(--graphite); font-size: .82rem; }
+      .sim input[type=range] { width: 100%; accent-color: var(--ink); min-height: 32px; }
+      .sim .btn { justify-self: start; }
+      .sim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: 16px; }
+      .sim-kpis div { background: var(--paper); padding: 12px 14px; }
+      .sim-kpis div:first-child { border-radius: 14px 0 0 0; } .sim-kpis div:nth-child(4) { border-radius: 0 14px 0 0; }
+      .sim-kpis div:nth-child(5) { border-radius: 0 0 0 14px; } .sim-kpis div:nth-child(8) { border-radius: 0 0 14px 0; }
+      .sim-kpis b { display: block; font-family: var(--display); font-size: clamp(1.05rem, 1.8vw, 1.4rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; }
+      .sim-kpis span { font-size: .8rem; color: var(--graphite); line-height: 1.3; display: block; }
+      .gantt { width: 100%; height: 250px; display: block; cursor: crosshair; touch-action: pan-y; }
+      .leg-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+      @media (max-width: 960px) { .conf-plantas, .sim { grid-template-columns: 1fr; } }
+      @media (max-width: 600px) {
+        .conf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .conf-kpis div { border-radius: 0 !important; }
+        .sim-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sim-kpis div { border-radius: 0 !important; }
+      }
+    </style>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Confiabilidade: quanto tempo a energia fica fora da rede.</h2>
+      </div>
+      <div class="sec-body">
+        <p class="muted">MTBF e MTTR medem a frequência das paradas e quanto tempo elas duram. O registro de falhas de cada usina não é público, então aqui eles aparecem de dois jeitos: com dados reais, tratando cada corte do ONS como um evento, e num simulador de manutenção que usa o perfil real de geração das usinas.</p>
+
+        <div class="conf-top">
+          <h3 id="conf-titulo">Cortes do ONS como eventos de indisponibilidade</h3>
+          <div class="pill" role="group" aria-label="Período">
+            <button type="button" data-p="30" aria-pressed="true">Últimos 30 dias</button>
+            <button type="button" data-p="0" aria-pressed="false">Todo o período</button>
+          </div>
+        </div>
+        <div class="conf-plantas">
+          <figure class="scope fig-c-eol" style="margin:0" aria-label="Cortes do ONS no Complexo Eólico Lagoa dos Ventos">
+            <div class="scope-head"><span><b id="c-nome-eol">Complexo Eólico Lagoa dos Ventos (PI)</b></span><span id="c-per-eol">dados reais ONS</span></div>
+            <div class="conf-kpis" id="c-kpis-eol"></div>
+            <canvas class="carpet" id="c-map-eol" role="img" aria-label="Mapa de cada hora de cada dia: geração e cortes do ONS"></canvas>
+            <p class="readout" id="c-out-eol" aria-live="polite"></p>
+          </figure>
+          <figure class="scope fig-c-sol" style="margin:0" aria-label="Cortes do ONS no Complexo Solar Janaúba">
+            <div class="scope-head"><span><b id="c-nome-sol">Complexo Solar Janaúba (MG)</b></span><span id="c-per-sol">dados reais ONS</span></div>
+            <div class="conf-kpis" id="c-kpis-sol"></div>
+            <canvas class="carpet" id="c-map-sol" role="img" aria-label="Mapa de cada hora de cada dia: geração e cortes do ONS"></canvas>
+            <p class="readout" id="c-out-sol" aria-live="polite"></p>
+          </figure>
+        </div>
+        <p class="conf-nota">Cada coluna do mapa é um dia e cada linha, uma hora (0h no alto). Quanto mais forte a cor da usina, mais ela gerou. <span class="leg-sw" style="--c: var(--alarm)"></span>corte do ONS, mais forte quanto mais energia foi cortada. Na solar, só as horas de sol entram nas contas. Duração média e tempo médio entre cortes são os equivalentes do MTTR e do MTBF para esses eventos.</p>
+
+        <div class="sim">
+          <div>
+            <h3>Simulador de manutenção: MTBF, MTTR e disponibilidade</h3>
+            <p class="muted" style="margin-top:14px">Sorteia 90 dias de falhas nos 8 blocos da usina com as taxas que você escolher. Com poucas equipes, as falhas esperam na fila e o tempo parado cresce mais que o MTTR. A energia perdida usa o perfil real de geração da usina, por isso numa usina solar uma falha à noite não custa nada.</p>
+            <div class="ctl">
+              <div class="pill" role="group" aria-label="Usina simulada">
+                <button type="button" data-u="sol" aria-pressed="true">Janaúba (solar)</button>
+                <button type="button" data-u="eol" aria-pressed="false">Lagoa dos Ventos (eólica)</button>
+              </div>
+              <label for="sim-mtbf"><span>MTBF de cada bloco: <output id="o-mtbf">800 h</output></span><small>tempo médio entre falhas de um bloco</small>
+                <input type="range" id="sim-mtbf" min="200" max="4000" step="100" value="800"></label>
+              <label for="sim-mttr"><span>MTTR técnico: <output id="o-mttr">24 h</output></span><small>tempo médio do reparo, depois que a equipe chega</small>
+                <input type="range" id="sim-mttr" min="2" max="72" step="1" value="24"></label>
+              <label for="sim-eq"><span>Equipes de manutenção: <output id="o-eq">1</output></span><small>quantos reparos podem acontecer ao mesmo tempo</small>
+                <input type="range" id="sim-eq" min="1" max="4" step="1" value="1"></label>
+              <button type="button" class="btn" id="sim-novo">Sortear outras falhas</button>
+            </div>
+          </div>
+          <figure class="scope" style="margin:0" aria-label="Resultado da simulação de manutenção">
+            <div class="scope-head"><span><b id="sim-nome">Complexo Solar Janaúba</b> · 8 blocos · 90 dias</span><span>simulação</span></div>
+            <div class="sim-kpis" id="sim-kpis"></div>
+            <canvas class="gantt" id="sim-gantt" role="img" aria-label="Linha do tempo de cada bloco: em operação, esperando equipe e em reparo"></canvas>
+            <div class="scope-legend"><span style="--c: var(--alarm)">em reparo</span><span style="--c: var(--solar)">esperando equipe</span></div>
+            <p class="readout" id="sim-out" aria-live="polite"></p>
+          </figure>
+        </div>
+        <p class="conf-nota">Simulação: as falhas são sorteadas, não vêm da usina. Disponibilidade por tempo e por energia seguem a ideia das normas IEC 61400-26-1 e 61400-26-2, que definem esses indicadores para parques eólicos.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="sec" id="previsao">
     <div class="wrap">
       <div class="sec-head"><h2>Previsão de geração solar para amanhã.</h2></div>
@@ -1841,8 +1947,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   var elHora = document.getElementById('dia-hora'), elSol = document.getElementById('dia-sol'), elVento = document.getElementById('dia-vento');
   var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var sol = [], eol = [], prog = reduz ? 1 : 0, hov = null, t0 = null, raf = null;
-  var estrelas = [];
-  for (var k = 0; k < 70; k++) estrelas.push([((k * 7919) % 1000) / 1000, ((k * 104729) % 1000) / 1000 * 0.62, 0.6 + ((k * 31) % 10) / 12]);
+  var geom = null;
 
   // ilustrativo até o pipeline responder
   for (var h = 0; h < 24; h++) {
@@ -1868,88 +1973,58 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   }
   function pico() { return sol.reduce(function (a, p) { return p[1] > a[1] ? p : a; }, [12, 0]); }
 
-  function ceu(ctx, w, hgt, sr, ss) {
-    var g = ctx.createLinearGradient(0, 0, w, 0), meio = (sr + ss) / 2;
-    var paradas = [
-      [0, '#10163a'], [sr - 1.4, '#141b45'], [sr - 0.4, '#3d3478'], [sr + 0.4, '#f0846a'], [sr + 2.2, '#ffc56f'],
-      [meio, '#fff0c8'], [ss - 2.2, '#ffcf74'], [ss - 0.4, '#ef7d6c'], [ss + 0.5, '#4f3a7c'], [ss + 1.4, '#141b45'], [24, '#10163a']
-    ];
-    var ult = -1;
-    paradas.forEach(function (p) { var f = Math.max(ult, Math.min(1, Math.max(0, p[0] / 24))); g.addColorStop(f, p[1]); ult = f; });
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, hgt);
-    // estrelas onde é noite
-    estrelas.forEach(function (e) {
-      var hh = e[0] * 24, noite = Math.min(Math.max(sr - 1 - hh, hh - ss - 1, 0) / 1.2, 1);
-      if (noite <= 0) return;
-      ctx.globalAlpha = noite * 0.75 * e[2]; ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(e[0] * w, 18 + e[1] * hgt, 1.1, 0, 7); ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-    var chao = ctx.createLinearGradient(0, hgt * 0.55, 0, hgt);
-    chao.addColorStop(0, 'rgba(10,14,40,0)'); chao.addColorStop(1, 'rgba(10,14,40,.28)');
-    ctx.fillStyle = chao; ctx.fillRect(0, 0, w, hgt);
+  function escala(max) { // topo "redondo" do eixo e 5 marcas, como nos gráficos de baixo
+    var passos = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], mag = Math.pow(10, Math.floor(Math.log(Math.max(max, 1) / 4) / Math.LN10)), p = 1;
+    for (var i = 0; i < passos.length; i++) { p = passos[i] * mag; if (p * 4 >= max * 1.08) break; }
+    return { top: p * 4.5, ticks: [0, p, 2 * p, 3 * p, 4 * p] };
   }
 
   function desenhar() {
     var w = cv.clientWidth, hgt = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     if (!w) return;
     cv.width = w * dpr; cv.height = hgt * dpr;
-    var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
+    var css = getComputedStyle(cv), c = function (n) { return css.getPropertyValue(n).trim(); };
+    var cSol = c('--solar'), cVen = c('--wind');
     var hs = solHoras(), sr = hs[0], ss = hs[1];
-    ceu(ctx, w, hgt, sr, ss);
-    var topo = Math.max.apply(null, sol.concat(eol).map(function (p) { return p[1]; })) * 1.12 || 1;
-    var base = hgt - 30, alto = hgt * 0.62;
-    var X = function (h) { return h / 24 * w; }, Y = function (v) { return base - v / topo * alto; };
-    var fim = 24 * prog, passo = 24 / Math.max(120, w / 3);
-
-    // geração solar: montanha dourada
-    ctx.beginPath(); ctx.moveTo(0, base);
-    for (var h = 0; h <= fim; h += passo) ctx.lineTo(X(h), Y(val(sol, h)));
-    ctx.lineTo(X(fim), Y(val(sol, fim))); ctx.lineTo(X(fim), base); ctx.closePath();
-    var ouro = ctx.createLinearGradient(0, base - alto, 0, base);
-    ouro.addColorStop(0, '#ffb21f'); ouro.addColorStop(1, 'rgba(255,170,30,.72)');
-    ctx.fillStyle = ouro; ctx.fill();
-    ctx.strokeStyle = 'rgba(110,55,0,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
-
-    // sol: disco que percorre o arco do dia
-    var hSol = hov !== null ? hov : fim;
-    if (hSol > sr && hSol < ss) {
-      var f = (hSol - sr) / (ss - sr), sx = X(hSol), sy = base - 26 - Math.sin(Math.PI * f) * (hgt * 0.7);
-      var brilho = ctx.createRadialGradient(sx, sy, 0, sx, sy, 56);
-      brilho.addColorStop(0, 'rgba(255,248,220,.95)'); brilho.addColorStop(0.25, 'rgba(255,214,120,.55)'); brilho.addColorStop(1, 'rgba(255,214,120,0)');
-      ctx.fillStyle = brilho; ctx.beginPath(); ctx.arc(sx, sy, 56, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(sx, sy, 13, 0, 7); ctx.fill();
-    }
-
-    // geração eólica: linha com halo
-    function linha() { ctx.beginPath(); for (var h = 0; h <= fim; h += passo) { var y = Y(val(eol, h)); h ? ctx.lineTo(X(h), y) : ctx.moveTo(X(h), y); } ctx.lineTo(X(fim), Y(val(eol, fim))); }
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    linha(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 7; ctx.stroke();
-    linha(); ctx.strokeStyle = '#0a9e8f'; ctx.lineWidth = 3.2; ctx.stroke();
-
-    // horas
-    ctx.font = '600 12px "Hanken Grotesk", system-ui, sans-serif'; ctx.textBaseline = 'alphabetic';
-    [0, 6, 12, 18, 24].forEach(function (h) {
-      var x = Math.min(Math.max(X(h), 16), w - 16);
-      ctx.textAlign = h === 0 ? 'left' : h === 24 ? 'right' : 'center';
-      ctx.fillStyle = 'rgba(16,22,58,.55)'; ctx.fillText(h + 'h', x + 1, hgt - 9);
-      ctx.fillStyle = '#fff'; ctx.fillText(h + 'h', x, hgt - 10);
+    var sc = escala(Math.max.apply(null, sol.concat(eol).map(function (p) { return p[1]; })));
+    var L = 48, R = 16, T = 8, B = 24, pw = w - L - R, ph = hgt - T - B;
+    var X = function (h) { return L + pw * h / 24; }, Y = function (v) { return T + ph * (1 - v / sc.top); };
+    geom = { L: L, pw: pw };
+    ctx.font = '500 11px Archivo, system-ui, sans-serif'; ctx.fillStyle = c('--muted'); ctx.strokeStyle = c('--line'); ctx.lineWidth = 1;
+    sc.ticks.forEach(function (v) {
+      ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(w - R, Y(v) + .5); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(v), L - 6, Y(v));
     });
-
-    // marcador da hora (passagem do mouse)
+    // noite: faixa sombreada antes do nascer e depois do pôr do sol
+    ctx.globalAlpha = .07; ctx.fillStyle = c('--fg');
+    ctx.fillRect(X(0), T, X(sr) - X(0), ph); ctx.fillRect(X(ss), T, X(24) - X(ss), ph);
+    ctx.globalAlpha = 1; ctx.fillStyle = c('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    [0, 6, 12, 18, 24].forEach(function (h) { ctx.fillText(h + 'h', X(h), hgt - B + 6); });
+    var fim = 24 * prog, passo = 24 / Math.max(120, pw / 3);
+    function curva(s) { ctx.moveTo(X(0), Y(val(s, 0))); for (var h = passo; h < fim; h += passo) ctx.lineTo(X(h), Y(val(s, h))); ctx.lineTo(X(fim), Y(val(s, fim))); }
+    ctx.lineJoin = 'round';
+    [[sol, cSol], [eol, cVen]].forEach(function (p) {
+      ctx.beginPath(); curva(p[0]); ctx.lineTo(X(fim), Y(0)); ctx.lineTo(X(0), Y(0)); ctx.closePath();
+      ctx.globalAlpha = .16; ctx.fillStyle = p[1]; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); curva(p[0]); ctx.strokeStyle = p[1]; ctx.lineWidth = 2; ctx.stroke();
+    });
     if (hov !== null) {
       var hx = X(hov);
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(hx + .5, 0); ctx.lineTo(hx + .5, base); ctx.stroke(); ctx.setLineDash([]);
-      [[val(sol, hov), '#ffb21f'], [val(eol, hov), '#0a9e8f']].forEach(function (p) {
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, Y(p[0]), 6.5, 0, 7); ctx.fill();
-        ctx.fillStyle = p[1]; ctx.beginPath(); ctx.arc(hx, Y(p[0]), 4.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = c('--muted'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx + .5, T); ctx.lineTo(hx + .5, T + ph); ctx.stroke();
+      [[val(sol, hov), cSol], [val(eol, hov), cVen]].forEach(function (p) { ctx.fillStyle = p[1]; ctx.beginPath(); ctx.arc(hx, Y(p[0]), 4, 0, 7); ctx.fill(); });
+    } else if (prog >= 1) {
+      [[sol, cSol], [eol, cVen]].forEach(function (p) {
+        var pk = p[0].reduce(function (a, b) { return b[1] > a[1] ? b : a; }), px = X(pk[0] + 0.5), py = Y(pk[1]);
+        ctx.fillStyle = p[1]; ctx.beginPath(); ctx.arc(px, py, 3.5, 0, 7); ctx.fill();
+        ctx.fillStyle = c('--fg'); ctx.textAlign = px > w * .6 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
+        ctx.fillText('pico ' + fmt(pk[1]) + ' MW', px + (ctx.textAlign === 'right' ? -8 : 8), py - 2);
       });
     }
     info(hov !== null ? hov : (prog < 1 ? fim : pico()[0] + 0.5));
   }
   function info(h) {
-    elHora.textContent = hhmm(h);
+    elHora.textContent = hhmm(Math.max(0, h - 0.5));
     elSol.textContent = 'Solar ' + fmt(val(sol, h)) + ' MW';
     elVento.textContent = 'Eólica ' + fmt(val(eol, h)) + ' MW';
   }
@@ -1962,7 +2037,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   }
   function mover(ev) {
     var r = cv.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-    hov = Math.max(0.5, Math.min(23.5, x / r.width * 24));
+    if (!geom) return;
+    hov = Math.min(23, Math.max(0, Math.floor((x - geom.L) / geom.pw * 24))) + 0.5;
     prog = 1; desenhar();
   }
   cv.addEventListener('mousemove', mover);
@@ -1970,6 +2046,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   cv.addEventListener('mouseleave', function () { hov = null; desenhar(); });
   cv.addEventListener('touchend', function () { hov = null; desenhar(); });
   try { new ResizeObserver(function () { desenhar(); }).observe(cv); } catch (e) { window.addEventListener('resize', desenhar); }
+  try { new MutationObserver(function () { desenhar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+  try { var mqd = matchMedia('(prefers-color-scheme: dark)'); if (mqd.addEventListener) mqd.addEventListener('change', function () { desenhar(); }); else mqd.addListener(function () { desenhar(); }); } catch (e) {}
 
   function dataBR(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
   window.diaNaRede = function (s, e, dia) {
@@ -1994,5 +2072,232 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (prog >= 1) desenhar(); });
 })();
 </script>
+<script>
+/* ---------- Confiabilidade: cortes do ONS como eventos + simulador de manutenção ---------- */
+{
+  const $ = (i) => document.getElementById(i);
+  const fmt = (v, d) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const dois = (n) => (n < 10 ? '0' : '') + n;
+  const css = (el, n) => getComputedStyle(el).getPropertyValue(n).trim();
+  const horas = (h) => h >= 48 ? fmt(h / 24, 1) + ' dias' : fmt(h, h < 10 ? 1 : 0) + ' h';
+  const energia = (mwh) => mwh >= 10000 ? fmt(mwh / 1000, 1) + ' GWh' : fmt(mwh, 0) + ' MWh';
+  let dados = null, periodo = 30;
+  const hover = { eol: null, sol: null };
+
+  // ---- parte 1: cortes do ONS como eventos (dados reais) ----
+  function calcular(u, tipo, dias) {
+    const n = u.corte.length, cap = Math.max(...u.disp.filter((v) => v != null), 1);
+    const i0 = dias ? Math.max(0, n - dias * 24) : 0;
+    let oper = 0, cortadas = 0, eDisp = 0, eCort = 0, ev = [], atual = null;
+    for (let i = i0; i < n; i++) {
+      const c = u.corte[i], d = u.disp[i], g = u.ger[i];
+      if (c == null) { atual = null; continue; }
+      const emOperacao = tipo === 'eol' || d > 0.01 * cap || c;
+      if (!emOperacao) { atual = null; continue; } // noite na solar: fora da conta e encerra o evento
+      oper++; eDisp += d;
+      if (c) {
+        cortadas++; eCort += Math.max(0, d - g);
+        if (!atual) { atual = { i: i, h: 0, e: 0 }; ev.push(atual); }
+        atual.h++; atual.e += Math.max(0, d - g);
+      } else atual = null;
+    }
+    const maior = ev.reduce((a, b) => (b.h > a.h ? b : a), { h: 0 });
+    const diasPer = (n - i0) / 24;
+    return { i0, cap, eventos: ev.length, porSemana: ev.length / (diasPer / 7), dur: ev.length ? cortadas / ev.length : 0,
+             entre: ev.length ? (oper - cortadas) / ev.length : oper, disp: oper ? 1 - cortadas / oper : 1,
+             eCort, pct: eDisp ? eCort / eDisp : 0, maior, oper, cortadas };
+  }
+  function hora(u, i) { const t = new Date(u.inicio); t.setHours(t.getHours() + i); return t; }
+  function rotulo(t) { return dois(t.getDate()) + '/' + dois(t.getMonth() + 1); }
+
+  function kpis(el, m, u) {
+    const ini = m.maior.h ? hora(u, m.maior.i) : null;
+    const itens = [
+      [fmt(m.eventos), 'cortes (' + fmt(m.porSemana, 1) + ' por semana)'],
+      [horas(m.dur), 'duração média, equivale ao MTTR'],
+      [horas(m.entre), 'tempo médio entre cortes, equivale ao MTBF'],
+      [fmt(100 * m.disp, 1) + '%', 'das horas sem corte'],
+      [energia(m.eCort), fmt(100 * m.pct, 1) + '% da energia disponível cortada'],
+      [m.maior.h ? horas(m.maior.h) : '–', ini ? 'maior corte, em ' + rotulo(ini) : 'maior corte']
+    ];
+    el.innerHTML = itens.map((k) => '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>').join('');
+  }
+
+  function mapa(tipo) {
+    const u = dados.usinas[tipo === 'eol' ? 'eolica' : 'solar'], m = u._m, cv = $('c-map-' + tipo);
+    const w = cv.clientWidth, hgt = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w) return;
+    cv.width = w * dpr; cv.height = hgt * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
+    const cSerie = css(cv, '--serie'), cAlarm = css(cv, '--alarm'), cVazio = css(cv, '--rule'), cTxt = css(cv, '--graphite');
+    const L = 30, B = 20, pw = w - L - 4, ph = hgt - B - 4;
+    const t0 = hora(u, m.i0), primeiroDia = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+    const nDias = Math.ceil((u.corte.length - m.i0 + t0.getHours()) / 24);
+    const cw = pw / nDias, chh = ph / 24;
+    u._geo = { L, cw, chh, primeiroDia, nDias };
+    for (let i = m.i0; i < u.corte.length; i++) {
+      const t = hora(u, i), dia = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - primeiroDia) / 864e5);
+      const x = L + dia * cw, y = 2 + t.getHours() * chh, c = u.corte[i];
+      if (c == null) { ctx.fillStyle = cVazio; ctx.globalAlpha = .5; }
+      else if (c) { ctx.fillStyle = cAlarm; ctx.globalAlpha = .45 + .55 * Math.min(1, (u.disp[i] - u.ger[i]) / (m.cap * .6)); }
+      else { ctx.fillStyle = cSerie; ctx.globalAlpha = .06 + .85 * Math.min(1, u.ger[i] / m.cap); }
+      ctx.fillRect(x, y, Math.max(1, cw - (cw > 4 ? 1 : 0)), Math.max(1, chh - 1));
+    }
+    ctx.globalAlpha = 1;
+    const hv = hover[tipo];
+    if (hv) { ctx.strokeStyle = css(cv, '--ink'); ctx.lineWidth = 1.5; ctx.strokeRect(L + hv.dia * cw - .5, 2 + hv.h * chh - .5, cw, chh); }
+    ctx.font = '500 11px "Hanken Grotesk", system-ui, sans-serif'; ctx.fillStyle = cTxt;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    [0, 6, 12, 18].forEach((h) => ctx.fillText(h + 'h', L - 6, 2 + (h + .5) * chh));
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const passo = Math.max(1, Math.ceil(nDias / Math.max(2, Math.floor(pw / 56))));
+    for (let d = 0; d < nDias; d += passo) {
+      const t = new Date(primeiroDia); t.setDate(t.getDate() + d);
+      ctx.fillText(rotulo(t), L + d * cw, hgt - B + 6);
+    }
+  }
+  function mover(tipo, ev) {
+    const u = dados && dados.usinas[tipo === 'eol' ? 'eolica' : 'solar'];
+    if (!u || !u._geo) return;
+    const r = ev.currentTarget.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left,
+          y = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top, g = u._geo;
+    const dia = Math.floor((x - g.L) / g.cw), h = Math.floor((y - 2) / g.chh);
+    if (dia < 0 || dia >= g.nDias || h < 0 || h > 23) return;
+    hover[tipo] = { dia, h };
+    const t = new Date(g.primeiroDia); t.setDate(t.getDate() + dia); t.setHours(h);
+    const i = Math.round((t - new Date(u.inicio)) / 36e5), out = $('c-out-' + tipo);
+    if (i < 0 || i >= u.corte.length || u.corte[i] == null) out.textContent = rotulo(t) + ' ' + dois(h) + ':00 · sem dado de restrição publicado';
+    else out.textContent = rotulo(t) + ' ' + dois(h) + ':00 · gerou ' + fmt(u.ger[i], 0) + ' MW' +
+      (u.corte[i] ? ' · podia gerar ' + fmt(u.disp[i], 0) + ' MW · corte do ONS de ' + fmt(u.disp[i] - u.ger[i], 0) + ' MW' : ' · sem corte');
+    mapa(tipo);
+  }
+  function sair(tipo) { hover[tipo] = null; resumo(tipo); mapa(tipo); }
+  function resumo(tipo) {
+    const u = dados.usinas[tipo === 'eol' ? 'eolica' : 'solar'], m = u._m;
+    $('c-out-' + tipo).textContent = 'Passe o mouse ou o dedo no mapa para ver cada hora.';
+    $('c-per-' + tipo).textContent = 'dados reais ONS · ' + rotulo(hora(u, m.i0)) + ' a ' + rotulo(hora(u, u.corte.length - 1));
+  }
+  function aplicarPeriodo() {
+    ['eol', 'sol'].forEach((tipo) => {
+      const u = dados.usinas[tipo === 'eol' ? 'eolica' : 'solar'];
+      u._m = calcular(u, tipo, periodo);
+      $('c-nome-' + tipo).textContent = u.usina + ' (' + u.estado + ')';
+      kpis($('c-kpis-' + tipo), u._m, u); resumo(tipo); mapa(tipo);
+    });
+    const e = dados.usinas.eolica._m, s = dados.usinas.solar._m;
+    $('conf-titulo').textContent = 'O ONS cortou o Lagoa dos Ventos em ' + fmt(100 * (1 - e.disp), 0) + '% das horas e o Janaúba em ' +
+      fmt(100 * (1 - s.disp), 0) + '% das horas de sol' + (periodo ? ' nos últimos ' + periodo + ' dias' : '') + '.';
+  }
+  document.querySelectorAll('#confiabilidade .conf-top .pill button').forEach((b) => b.addEventListener('click', () => {
+    periodo = +b.dataset.p;
+    document.querySelectorAll('#confiabilidade .conf-top .pill button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    if (dados) aplicarPeriodo();
+  }));
+  ['eol', 'sol'].forEach((tipo) => {
+    const cv = $('c-map-' + tipo);
+    cv.addEventListener('mousemove', (e) => mover(tipo, e));
+    cv.addEventListener('touchmove', (e) => mover(tipo, e), { passive: true });
+    cv.addEventListener('mouseleave', () => sair(tipo));
+  });
+
+  // ---- parte 2: simulador de manutenção ----
+  let semente = 7, usinaSim = 'sol';
+  function aleatorio(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const H = 90 * 24, N = 8;
+  let sim = null;
+  function perfil() { // potência disponível da usina hora a hora (perfil real, repetido para cobrir 90 dias)
+    const u = dados && dados.usinas[usinaSim === 'eol' ? 'eolica' : 'solar'];
+    const base = u ? u.disp.filter((v) => v != null) : [];
+    if (!base.length) return new Array(H).fill(usinaSim === 'sol' ? 0 : 300).map((v, i) => usinaSim === 'sol' ? Math.max(0, Math.sin(Math.PI * ((i % 24) - 5.5) / 12.5)) * 1400 : 300);
+    const out = []; for (let i = 0; i < H; i++) out.push(base[i % base.length]); return out;
+  }
+  function simular() {
+    const mtbf = +$('sim-mtbf').value, mttr = +$('sim-mttr').value, eq = +$('sim-eq').value;
+    $('o-mtbf').textContent = fmt(mtbf) + ' h'; $('o-mttr').textContent = fmt(mttr) + ' h'; $('o-eq').textContent = eq;
+    // cada bloco tem a própria sequência sorteada de tempos até a falha e de durações de reparo:
+    // mudar o número de equipes muda só a fila, não as falhas nem os reparos
+    const P = perfil(), rF = [], rR = [];
+    for (let u = 0; u < N; u++) { rF.push(aleatorio(semente + 101 * u)); rR.push(aleatorio(semente + 7919 + 131 * u)); }
+    const vida = (u) => Math.max(1, Math.round(-mtbf * Math.log(1 - rF[u]())));               // exponencial
+    const reparo = (u) => Math.max(1, Math.round(-mttr * (Math.log(1 - rR[u]()) + Math.log(1 - rR[u]())) / 2)); // gama, forma 2
+    const estado = new Uint8Array(N * H); // 0 operando, 1 esperando equipe, 2 em reparo
+    const st = new Array(N).fill(0), resta = new Array(N).fill(0), proxFalha = [], fila = [];
+    for (let u = 0; u < N; u++) proxFalha.push(vida(u));
+    let falhas = 0, hOk = 0, hEspera = 0, hReparo = 0, eTotal = 0, ePerdida = 0;
+    for (let t = 0; t < H; t++) {
+      for (let u = 0; u < N; u++) if (st[u] === 0 && --proxFalha[u] <= 0) { st[u] = 1; fila.push(u); falhas++; }
+      let livres = eq - st.filter((s) => s === 2).length;
+      while (livres > 0 && fila.length) { const u = fila.shift(); st[u] = 2; resta[u] = reparo(u); livres--; }
+      const quota = P[t] / N;
+      for (let u = 0; u < N; u++) {
+        estado[u * H + t] = st[u]; eTotal += quota;
+        if (st[u] === 0) hOk++; else { ePerdida += quota; if (st[u] === 1) hEspera++; else hReparo++; }
+      }
+      for (let u = 0; u < N; u++) if (st[u] === 2 && --resta[u] <= 0) { st[u] = 0; proxFalha[u] = vida(u); }
+    }
+    sim = { estado, falhas, hOk, hEspera, hReparo, eTotal, ePerdida };
+    const parado = hEspera + hReparo, dispT = hOk / (N * H), dispE = eTotal ? 1 - ePerdida / eTotal : 1;
+    const itens = [
+      [fmt(falhas), 'falhas em 90 dias'],
+      [falhas ? horas(hOk / falhas) : '–', 'MTBF medido'],
+      [falhas ? horas(hReparo / falhas) : '–', 'MTTR medido (só o reparo)'],
+      [falhas ? horas(parado / falhas) : '–', 'tempo parado por falha, com a espera'],
+      [fmt(100 * dispT, 2) + '%', 'disponibilidade por tempo'],
+      [fmt(100 * dispE, 2) + '%', 'disponibilidade por energia'],
+      [energia(ePerdida), 'energia perdida'],
+      [fmt(hEspera, 0) + ' h', 'esperando equipe']
+    ];
+    $('sim-kpis').innerHTML = itens.map((k) => '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>').join('');
+    $('sim-nome').textContent = usinaSim === 'eol' ? 'Complexo Eólico Lagoa dos Ventos' : 'Complexo Solar Janaúba';
+    $('sim-out').textContent = falhas
+      ? 'O MTBF e o MTTR medidos ficam perto do que você escolheu, mas o tempo parado inclui a fila: ' + fmt(100 * hEspera / Math.max(1, parado), 0) + '% dele foi espera por equipe.'
+      : 'Nenhuma falha sorteada nestes 90 dias. Diminua o MTBF para ver o efeito.';
+    gantt();
+  }
+  function gantt() {
+    if (!sim) return;
+    const cv = $('sim-gantt'), w = cv.clientWidth, hgt = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w) return;
+    cv.width = w * dpr; cv.height = hgt * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, hgt);
+    const L = 48, B = 20, pw = w - L - 4, rh = (hgt - B - 4) / N, xh = pw / H;
+    const cOk = css(cv, '--rule'), cEsp = css(cv, '--solar'), cRep = css(cv, '--alarm'), cTxt = css(cv, '--graphite');
+    ctx.font = '500 11px "Hanken Grotesk", system-ui, sans-serif';
+    const pref = usinaSim === 'eol' ? 'GR-0' : 'BL-0';
+    for (let u = 0; u < N; u++) {
+      const y = 2 + u * rh;
+      ctx.fillStyle = cOk; ctx.fillRect(L, y + rh * .2, pw, rh * .6);
+      let t = 0;
+      while (t < H) {
+        const s = sim.estado[u * H + t];
+        if (!s) { t++; continue; }
+        let f = t; while (f < H && sim.estado[u * H + f] === s) f++;
+        ctx.fillStyle = s === 1 ? cEsp : cRep; ctx.fillRect(L + t * xh, y + rh * .2, Math.max(1.5, (f - t) * xh), rh * .6);
+        t = f;
+      }
+      ctx.fillStyle = cTxt; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(pref + (u + 1), L - 8, y + rh / 2);
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    [0, 15, 30, 45, 60, 75].forEach((d) => ctx.fillText('dia ' + (d + 1), L + d * 24 * xh, hgt - B + 6));
+  }
+  ['sim-mtbf', 'sim-mttr', 'sim-eq'].forEach((id) => $(id).addEventListener('input', simular));
+  $('sim-novo').addEventListener('click', () => { semente = Math.floor(Math.random() * 1e9); simular(); });
+  document.querySelectorAll('#confiabilidade .sim .pill button').forEach((b) => b.addEventListener('click', () => {
+    usinaSim = b.dataset.u;
+    document.querySelectorAll('#confiabilidade .sim .pill button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    simular();
+  }));
+
+  const redesenhar = () => { if (dados) ['eol', 'sol'].forEach(mapa); gantt(); };
+  const ro = new ResizeObserver(redesenhar); ro.observe($('c-map-eol')); ro.observe($('sim-gantt'));
+  try { new MutationObserver(redesenhar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+  simular();
+  fetch('data/confiabilidade.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !d.usinas || !d.usinas.eolica || !d.usinas.solar) { $('conf-titulo').textContent = 'Os dados de restrição ainda não foram publicados pelo pipeline.'; return; }
+    dados = d; aplicarPeriodo(); simular();
+  }).catch(() => { $('conf-titulo').textContent = 'Não foi possível carregar os dados de restrição.'; });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

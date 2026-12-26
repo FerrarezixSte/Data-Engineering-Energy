@@ -10,6 +10,10 @@ Gera data/ons.json para os gráficos do portfólio, a partir das tabelas Silver/
 - restricao: no mês mais recente, o parque eólico com mais energia restringida e o seu pior dia.
 - matriz: participação das fontes nos meses processados.
 
+Também grava data/confiabilidade.json: hora a hora, o que cada usina podia gerar, o que gerou e se houve corte
+do ONS (conjuntos de restrição de eólicas e de fotovoltaicas). O site trata cada corte como um evento e calcula
+frequência, duração média (equivalente ao MTTR), tempo médio entre cortes (equivalente ao MTBF) e energia cortada.
+
 Também grava data/historico_usinas.json: a curva horária de cada dia completo das duas usinas, para o
 seletor de dias do site. Os dias que já estavam no arquivo são mantidos (até 400), e os do período
 processado são atualizados.
@@ -22,7 +26,7 @@ from pathlib import Path
 import duckdb
 import requests
 
-from usinas import NOME_SQL, capacidade_e_local, selecionar, serie
+from usinas import NOME_SQL, capacidade_e_local, selecionar, serie, tem_tabela
 
 RAIZ = Path(__file__).resolve().parent.parent
 FUSO = "America/Sao_Paulo"
@@ -243,6 +247,51 @@ def historico_usinas(sol, ps, eol, pe):
     print(f"Gravado {destino} · solar {len(hist.get('solar', {}))} dias · eólica {len(hist.get('eolica', {}))} dias")
 
 
+def confiabilidade(sol, eol):
+    """Série horária de restrição das duas usinas, unida ao arquivo existente (até 400 dias)."""
+    destino = RAIZ / "data" / "confiabilidade.json"
+    try:
+        atual = json.loads(destino.read_text(encoding="utf-8"))
+    except Exception:
+        atual = {}
+    usinas = atual.get("usinas", {})
+    for tipo, sel, tabela in (("eolica", eol, "silver_restricao_eolica"), ("solar", sol, "silver_restricao_solar")):
+        if not sel or not sel.get("fixada") or not tem_tabela(con, tabela):
+            continue
+        rows = con.execute(f"""
+            select date_trunc('hour', instante) h,
+                   sum(greatest(coalesce(referencia_mw, geracao_mw), geracao_mw) * horas_intervalo) disp,
+                   sum(geracao_mw * horas_intervalo) ger,
+                   bool_or(com_restricao) corte
+            from {tabela}
+            where strip_accents(upper(coalesce(usina, ''))) like ?
+            group by 1 order by 1""", [f"%{sel['padrao']}%"]).fetchall()
+        if not rows:
+            continue
+        horas = {}
+        u = usinas.get(tipo, {})
+        if u.get("usina") == sel["usina"] and u.get("inicio"):  # mantém o que já estava no arquivo
+            ini = dt.datetime.fromisoformat(u["inicio"])
+            for k, (d, g, c) in enumerate(zip(u.get("disp", []), u.get("ger", []), u.get("corte", []))):
+                if c is not None:
+                    horas[ini + dt.timedelta(hours=k)] = (d, g, c)
+        for h, d, g, c in rows:
+            horas[h] = (round(float(d or 0), 1), round(float(g or 0), 1), 1 if c else 0)
+        ks = sorted(horas)
+        ks = [k for k in ks if k >= ks[-1] - dt.timedelta(days=400)]
+        ini, n = ks[0], int((ks[-1] - ks[0]).total_seconds() // 3600) + 1
+        serie = [horas.get(ini + dt.timedelta(hours=k)) for k in range(n)]
+        usinas[tipo] = {"usina": sel["usina"], "estado": sel["estado"], "inicio": ini.strftime("%Y-%m-%dT%H:00"),
+                        "disp": [None if v is None else v[0] for v in serie],
+                        "ger": [None if v is None else v[1] for v in serie],
+                        "corte": [None if v is None else v[2] for v in serie]}
+    saida = {"atualizado_em": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+             "fonte": "ONS: restrição de operação por constrained-off (eólicas e fotovoltaicas) e geração verificada.",
+             "usinas": usinas}
+    destino.write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("Gravado", destino, "·", ", ".join(f"{t}: {sum(1 for c in u['corte'] if c)} h com corte" for t, u in usinas.items()))
+
+
 def matriz():
     rows = con.execute("""select ano, mes, tipo_fonte, energia_gwh, participacao_pct
                           from gold_matriz_mensal order by ano, mes, energia_gwh desc""").fetchall()
@@ -286,6 +335,7 @@ saida = {
 destino = RAIZ / "data" / "ons.json"
 destino.parent.mkdir(exist_ok=True)
 historico_usinas(sol, ps, eol, pe)
+confiabilidade(sol, eol)
 destino.write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"Gravado {destino} ({destino.stat().st_size / 1024:.1f} KB) · dia {saida['data']}")
 for k in ("solar", "eolica", "restricao", "mmgd"):
