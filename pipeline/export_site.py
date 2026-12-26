@@ -9,6 +9,10 @@ Gera data/ons.json para os gráficos do portfólio, a partir das tabelas Silver/
 - mmgd: a micro e minigeração distribuída estimada pelo ONS, mostrada à parte porque não é uma usina física.
 - restricao: no mês mais recente, o parque eólico com mais energia restringida e o seu pior dia.
 - matriz: participação das fontes nos meses processados.
+
+Também grava data/historico_usinas.json: a curva horária de cada dia completo das duas usinas, para o
+seletor de dias do site. Os dias que já estavam no arquivo são mantidos (até 400), e os do período
+processado são atualizados.
 """
 import datetime as dt
 import json
@@ -214,6 +218,31 @@ def restricao():
                              for h, g, r, c, _ in pts]}
 
 
+def historico_usinas(sol, ps, eol, pe):
+    """Curvas horárias (24 valores) de cada dia completo, somadas por complexo, unidas ao arquivo existente."""
+    destino = RAIZ / "data" / "historico_usinas.json"
+    try:
+        hist = json.loads(destino.read_text(encoding="utf-8"))
+    except Exception:
+        hist = {}
+    hist.setdefault("usinas", {})
+    for tipo, sel, pontos in (("solar", sol, ps), ("eolica", eol, pe)):
+        if not sel or not sel.get("fixada"):
+            continue  # só a usina fixa: a escolha automática mudaria de usina de um dia para o outro
+        anterior = hist.get("usinas", {}).get(tipo, {}).get("usina")
+        dias = {} if anterior and anterior != sel["usina"] else dict(hist.get(tipo, {}))
+        por_dia = {}
+        for t, mw in pontos:
+            por_dia.setdefault(str(t.date()), {})[t.hour] = por_dia.get(str(t.date()), {}).get(t.hour, 0.0) + float(mw)
+        for dia, horas in por_dia.items():
+            if len(horas) == 24:
+                dias[dia] = [round(max(0.0, horas[h]), 1) for h in range(24)]
+        hist[tipo] = dict(sorted(dias.items())[-400:])
+        hist["usinas"][tipo] = {"usina": sel["usina"], "estado": sel["estado"]}
+    destino.write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Gravado {destino} · solar {len(hist.get('solar', {}))} dias · eólica {len(hist.get('eolica', {}))} dias")
+
+
 def matriz():
     rows = con.execute("""select ano, mes, tipo_fonte, energia_gwh, participacao_pct
                           from gold_matriz_mensal order by ano, mes, energia_gwh desc""").fetchall()
@@ -256,6 +285,7 @@ saida = {
 }
 destino = RAIZ / "data" / "ons.json"
 destino.parent.mkdir(exist_ok=True)
+historico_usinas(sol, ps, eol, pe)
 destino.write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"Gravado {destino} ({destino.stat().st_size / 1024:.1f} KB) · dia {saida['data']}")
 for k in ("solar", "eolica", "restricao", "mmgd"):

@@ -111,6 +111,21 @@ section.sec + section.sec { border-top: 1px solid var(--rule); }
 .carimbo dl > :nth-last-child(-n+2) { border-bottom: 0; }
 .carimbo .ok::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--wind); margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--wind) 25%, transparent); }
 
+/* seletor de dias: troca o céu e os dois gráficos de uma vez */
+.dias { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 48px; }
+.dias label { font-family: var(--display); font-weight: 500; font-size: 1rem; }
+.dias-ctl { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--sheet); max-width: 100%; }
+.dias-ctl button { font: 600 .9rem var(--font); min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+.dias-ctl button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.dias-ctl button:disabled { color: var(--graphite); opacity: .45; cursor: default; }
+.dias-ctl select { font: 700 16px var(--font); min-height: 40px; padding: 6px 34px 6px 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; min-width: 0;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--paper) 50%), linear-gradient(135deg, var(--paper) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.dias .muted { font-size: .88rem; }
+@media (max-width: 520px) { .dias-ctl { width: 100%; display: grid; grid-template-columns: 1fr 1fr; border-radius: 22px; } .dias-ctl select { grid-column: 1 / -1; order: -1; width: 100%; } }
+.dia { margin-top: 20px !important; }
+
 /* "Um dia na rede": faixa de ponta a ponta com o céu de 0h a 24h */
 .dia { position: relative; margin: 64px 0 0; height: clamp(300px, 46vh, 460px); background: var(--night); }
 .dia canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: pan-y; }
@@ -421,6 +436,15 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
               <dt>Situação</dt><dd class="ok">Aberta a vagas em dados e energia</dd>
             </dl>
           </div>
+        </div>
+        <div class="dias" id="dias" hidden>
+          <label for="dia-sel">Ver outro dia</label>
+          <div class="dias-ctl">
+            <button type="button" id="dia-ant">Dia anterior</button>
+            <select id="dia-sel"></select>
+            <button type="button" id="dia-prox">Dia seguinte</button>
+          </div>
+          <span class="muted" id="dias-info"></span>
         </div>
       </div>
     </div>
@@ -1385,10 +1409,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 
   // ---------- dados reais do ONS (data/ons.json, publicado pelo pipeline no GitHub Actions) ----------
   function dataBR(iso) { var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
-  function aplicarONS(d) {
-    if (!d) return;
+  function aplicarCurvas(sol, eol) {
     var sufixo = function (o) { return (o.estado ? ' (' + o.estado + ')' : ''); };
-    [['solar', d.solar], ['eol', d.eolica]].forEach(function (par) {
+    [['solar', sol], ['eol', eol]].forEach(function (par) {
       var o = par[1], ch = charts.filter(function (c) { return c.s === par[0]; })[0];
       if (!o || !ch || !o.horario || !o.horario.length) return;
       ch.data = o.horario.map(function (p) { return [p[0], Math.max(0, p[1])]; });
@@ -1412,6 +1435,72 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ch.cv.closest('figure').setAttribute('aria-label', 'Geração verificada de ' + o.usina + ' em ' + dataBR(o.data));
       setReadout(ch); drawChart(ch);
     });
+  }
+  // ---------- seletor de dias: curvas de dias anteriores (data/historico_usinas.json) ----------
+  function carregarHistorico(atual) {
+    fetch('data/historico_usinas.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
+      if (!h || !h.solar || !h.eolica) return;
+      var us = h.usinas || {}, dias = Object.keys(h.solar).filter(function (k) { return h.eolica[k]; }).sort();
+      if (atual && atual.solar && atual.solar.data && dias.indexOf(atual.solar.data) < 0) dias.push(atual.solar.data);
+      dias.sort();
+      if (dias.length < 2) return;
+      var sel = document.getElementById('dia-sel'), ant = document.getElementById('dia-ant'), prox = document.getElementById('dia-prox');
+      var semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      sel.innerHTML = '';
+      dias.slice().reverse().forEach(function (k) {
+        var o = document.createElement('option'), dt = new Date(k + 'T12:00:00');
+        o.value = k; o.textContent = semana[dt.getDay()] + ', ' + dataBR(k);
+        sel.appendChild(o);
+      });
+      var hoje = (atual && atual.solar && atual.solar.data) || dias[dias.length - 1];
+      sel.value = hoje;
+      document.getElementById('dias-info').textContent = dias.length + ' dias com dados, desde ' + dataBR(dias[0]);
+      document.getElementById('dias').hidden = false;
+      function serie(v) { return v.map(function (mw, i) { return [i, mw]; }); }
+      function somar(v) { return v.reduce(function (a, b) { return a + b; }, 0); }
+      function anterior(k) { var dt = new Date(k + 'T12:00:00'); dt.setDate(dt.getDate() - 1); return dt.getFullYear() + '-' + dois(dt.getMonth() + 1) + '-' + dois(dt.getDate()); }
+      function mostrar(k) {
+        var ehAtual = atual && atual.solar && k === atual.solar.data;
+        var s = ehAtual ? atual.solar : null, e = ehAtual ? atual.eolica : null;
+        if (!s && h.solar[k]) {
+          var vs = h.solar[k];
+          s = { usina: (us.solar || {}).usina || 'Usina solar', estado: (us.solar || {}).estado, data: k, horario: serie(vs),
+                energia_mwh: somar(vs), pico_mw: Math.max.apply(null, vs) };
+        }
+        if (!e && h.eolica[k]) {
+          var u = us.eolica || {}, a = anterior(k);
+          if (h.eolica[a]) { // mesma janela do gráfico eólico: 12h da véspera às 12h do dia
+            var vn = h.eolica[a].slice(12).concat(h.eolica[k].slice(0, 12));
+            e = { usina: u.usina || 'Parque eólico', estado: u.estado, data: k, horario: serie(vn), janela: 'noturna', inicio: a + 'T12:00', offset_h: 12,
+                  energia_mwh: somar(vn), pico_mw: Math.max.apply(null, vn) };
+          } else {
+            e = { usina: u.usina || 'Parque eólico', estado: u.estado, data: k, horario: serie(h.eolica[k]),
+                  energia_mwh: somar(h.eolica[k]), pico_mw: Math.max.apply(null, h.eolica[k]) };
+          }
+        }
+        if (!s || !e) return;
+        aplicarCurvas(s, e);
+        var nota = document.getElementById('ons-nota');
+        if (nota) {
+          if (nota.dataset.original === undefined) nota.dataset.original = nota.textContent;
+          nota.textContent = ehAtual ? nota.dataset.original
+            : 'Curvas com dados reais do ONS (licença CC-BY 4.0): a solar no dia ' + dataBR(k) + ' e a eólica das 12h da véspera às 12h do dia, com a madrugada no centro (faixa sombreada das 18h às 6h). Os cortes do ONS aparecem só no dia mais recente.';
+        }
+        if (window.diaNaRede && h.solar[k] && h.eolica[k]) window.diaNaRede(serie(h.solar[k]), serie(h.eolica[k]), k);
+        var i = dias.indexOf(k);
+        ant.disabled = i <= 0; prox.disabled = i >= dias.length - 1;
+      }
+      sel.addEventListener('change', function () { mostrar(sel.value); });
+      ant.addEventListener('click', function () { var i = dias.indexOf(sel.value); if (i > 0) { sel.value = dias[i - 1]; mostrar(sel.value); } });
+      prox.addEventListener('click', function () { var i = dias.indexOf(sel.value); if (i < dias.length - 1) { sel.value = dias[i + 1]; mostrar(sel.value); } });
+      ant.disabled = dias.indexOf(hoje) <= 0; prox.disabled = dias.indexOf(hoje) >= dias.length - 1;
+    }).catch(function () {});
+  }
+  function aplicarONS(d) {
+    if (!d) return;
+    var sufixo = function (o) { return (o.estado ? ' (' + o.estado + ')' : ''); };
+    aplicarCurvas(d.solar, d.eolica);
+    carregarHistorico(d);
     var r = d.restricao;
     if (r && r.semi_horario && r.semi_horario.length) {
       coffReal = true; coffHover = null;
@@ -1435,7 +1524,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         (d.data ? (noturna ? ': a solar no dia ' + dataBR(d.data) + ' e a eólica ' +
           (d.eolica.mesmo_dia_solar === false ? 'na noite mais recente que já tem a restrição publicada pelo ONS' : 'na noite em volta dele') +
           ', com a madrugada no centro (faixa sombreada das 18h às 6h), quando o vento do Nordeste sopra mais' +
-          (d.eolica.restricao ? '. Em amarelo, a energia que o parque deixou de gerar por ordem do ONS (referência menos verificada)' : '')
+          (d.eolica.restricao ? '. Em rosa, a energia que o parque deixou de gerar por ordem do ONS (referência menos verificada)' : '')
                            : ', as duas do mesmo dia (' + dataBR(d.data) + ')') : '') +
         '. Atualizadas automaticamente pelo pipeline em ' + dataBR(d.atualizado_em.slice(0, 10)) + '.';
     }
@@ -1751,7 +1840,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   if (!cv) return;
   var elHora = document.getElementById('dia-hora'), elSol = document.getElementById('dia-sol'), elVento = document.getElementById('dia-vento');
   var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var sol = [], eol = [], prog = reduz ? 1 : 0, hov = null, t0 = null;
+  var sol = [], eol = [], prog = reduz ? 1 : 0, hov = null, t0 = null, raf = null;
   var estrelas = [];
   for (var k = 0; k < 70; k++) estrelas.push([((k * 7919) % 1000) / 1000, ((k * 104729) % 1000) / 1000 * 0.62, 0.6 + ((k * 31) % 10) / 12]);
 
@@ -1869,7 +1958,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     prog = Math.min(1, (ts - t0) / 2600);
     prog = 1 - Math.pow(1 - prog, 2);
     desenhar();
-    if (prog < 1) requestAnimationFrame(animar);
+    raf = prog < 1 ? requestAnimationFrame(animar) : null;
   }
   function mover(ev) {
     var r = cv.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
@@ -1883,6 +1972,12 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   try { new ResizeObserver(function () { desenhar(); }).observe(cv); } catch (e) { window.addEventListener('resize', desenhar); }
 
   function dataBR(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  window.diaNaRede = function (s, e, dia) {
+    sol = s; eol = e; hov = null;
+    document.getElementById('dia-legenda').textContent = 'Um dia real na rede, ' + dataBR(dia) + ': geração do Complexo Solar Janaúba (MG) e do Complexo Eólico Lagoa dos Ventos (PI), hora a hora, de meia-noite a meia-noite.';
+    if (raf) cancelAnimationFrame(raf);
+    if (reduz) { prog = 1; desenhar(); } else { prog = 0; t0 = null; raf = requestAnimationFrame(animar); }
+  };
   fetch('data/ons.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d) return;
     var sc = d.scada || {}, s = (sc.solar && sc.solar.horario) || (d.solar && d.solar.horario), e = sc.eolica && sc.eolica.horario;
@@ -1890,11 +1985,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     sol = s.map(function (p) { return [p[0], Math.max(0, p[1])]; });
     eol = e.map(function (p) { return [p[0], Math.max(0, p[1])]; });
     var dia = (sc.solar && sc.solar.data) || d.data;
-    document.getElementById('dia-legenda').textContent = 'Um dia real na rede, ' + dataBR(dia) + ': o Complexo Solar Janaúba (MG) nasce e se põe com o sol, e o Complexo Eólico Lagoa dos Ventos (PI) gera mais à noite.';
+    document.getElementById('dia-legenda').textContent = 'Um dia real na rede, ' + dataBR(dia) + ': geração do Complexo Solar Janaúba (MG) e do Complexo Eólico Lagoa dos Ventos (PI), hora a hora, de meia-noite a meia-noite.';
     document.getElementById('dia-fonte').textContent = 'Geração verificada do ONS, hora a hora';
     if (prog >= 1) desenhar();
   }).catch(function () {}).then(function () {
-    if (reduz) { prog = 1; desenhar(); } else requestAnimationFrame(animar);
+    if (reduz) { prog = 1; desenhar(); } else raf = requestAnimationFrame(animar);
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (prog >= 1) desenhar(); });
 })();
