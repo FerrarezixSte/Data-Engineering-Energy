@@ -52,6 +52,9 @@ PONTO_UF = {
     "PA": (-3.50, -51.90), "AM": (-3.10, -60.00), "DF": (-15.80, -47.90),
 }
 VARS = ["shortwave_radiation", "direct_radiation", "diffuse_radiation", "temperature_2m", "cloud_cover"]
+# Três modelos de previsão do tempo (europeu, americano e alemão). A média reduz o erro em dias de nuvem, e a
+# dispersão entre eles diz ao modelo quando a previsão do tempo está incerta.
+MODELOS_TEMPO = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless"]
 
 
 def falhar(msg):
@@ -85,13 +88,40 @@ def obter_clima(lat, lon):
     if arquivo:
         dados = json.loads(Path(arquivo).read_text())
     else:
-        r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=60, params={
-            "latitude": lat, "longitude": lon, "hourly": ",".join(VARS),
-            "past_days": 92, "forecast_days": 2, "timezone": FUSO})
-        r.raise_for_status()
-        dados = r.json()
+        # forecast_days=3: depois do deslocamento de 1 h, a última hora de amanhã vem da meia-noite seguinte
+        base = {"latitude": lat, "longitude": lon, "hourly": ",".join(VARS),
+                "past_days": 92, "forecast_days": 3, "timezone": FUSO}
+        try:
+            r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=90,
+                             params={**base, "models": ",".join(MODELOS_TEMPO)})
+            r.raise_for_status()
+            dados = r.json()
+        except Exception as e:  # sem os três modelos, usa o padrão do Open-Meteo
+            print("AVISO: média de modelos indisponível, usando o modelo padrão:", e)
+            r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=60, params=base)
+            r.raise_for_status()
+            dados = r.json()
     h = dados["hourly"]
-    df = pd.DataFrame({v: h[v] for v in VARS})
+
+    def series(v):  # uma lista por modelo; sem sufixo quando a resposta tem um modelo só
+        cols = [h[f"{v}_{m}"] for m in MODELOS_TEMPO if f"{v}_{m}" in h]
+        if not cols and v in h:
+            cols = [h[v]]
+        return np.array([[np.nan if x is None else x for x in c] for c in cols], dtype=float)
+
+    df = pd.DataFrame(index=range(len(h["time"])))
+    usados = 0
+    for v in VARS:
+        arr = series(v)
+        if not len(arr):
+            df[v] = np.nan
+            continue
+        usados = max(usados, len(arr))
+        with np.errstate(all="ignore"):
+            df[v] = np.nanmean(arr, axis=0)
+            if v == "shortwave_radiation" and len(arr) > 1:
+                df["ghi_dispersao"] = np.nanstd(arr, axis=0)
+    print(f"Clima: média de {usados} modelo(s) de previsão do tempo")
     # Convenções de horário diferentes: no Open-Meteo, a radiação das "07:00" é a média de 06:00-07:00;
     # no ONS, a geração das "06:00" é a média de 06:00-07:00. Desloca o clima 1 h para trás para o
     # rótulo de hora significar o mesmo intervalo nas duas fontes.

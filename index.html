@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Stephanni Ferrarezi</title>
-<meta name="claude:search" content="Portfólio de uma engenheira eletricista e de dados. Mostra a geração real de uma usina solar e de um parque eólico do ONS hora a hora, com seletor de dias, um painel SCADA escuro, os cortes do ONS tratados como eventos de confiabilidade (MTBF, MTTR e disponibilidade) num mapa de calor por hora e dia, um simulador de manutenção, previsão solar com machine learning e o diagrama do pipeline. É um site de currículo interativo.">
+<meta name="claude:search" content="Portfólio de uma engenheira eletricista e de dados. Mostra a geração real de uma usina solar e de um parque eólico do ONS hora a hora, com seletor de dias, um painel SCADA escuro, os cortes do ONS tratados como eventos de confiabilidade (MTBF, MTTR e disponibilidade) num mapa de calor por hora e dia, um simulador de manutenção, previsão solar com machine learning comparada mês a mês com a geração real e o diagrama do pipeline. É um site de currículo interativo.">
 <meta name="description" content="Portfólio de Stephanni Ferrarezi: engenheira eletricista e engenheira de dados e IA aplicada à geração de energia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -797,12 +797,33 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
             <span style="--c: var(--copper)">real (ONS)</span>
             <span style="--c: var(--grid)">previsto pelo modelo</span>
             <span class="amb" style="--c: transparent">previsão para amanhã</span>
+            <span id="pv-rede-leg" style="--c: var(--wind)" hidden>deve chegar à rede (com cortes esperados)</span>
             <span class="amb lim" id="pv-lim" style="--c: transparent" hidden>corte do ONS / limitação</span>
           </div>
           <p class="readout" id="pv-readout" aria-live="polite"></p>
           <p class="pv-aviso mono" id="pv-aviso" hidden></p>
           <p class="mono muted" id="pv-expl" style="font-size:.72rem;margin-top:10px" hidden></p>
         </figure>
+        <div class="pv-mes" id="pv-mes" hidden>
+          <style>
+            .pv-mes { margin-top: 24px; background: var(--sheet); border-radius: 20px; padding: 22px 24px; }
+            .pv-mes h3 { font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; max-width: 40ch; }
+            .pv-mes-linhas { display: grid; gap: 22px; margin-top: 20px; }
+            .pv-mes-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline; margin-bottom: 8px; }
+            .pv-mes-cab b { font-weight: 700; }
+            .pv-mes-cab span { font-size: .86rem; color: var(--graphite); }
+            .pv-dif { font-weight: 700; font-size: .9rem; }
+            .pv-bar { display: grid; grid-template-columns: 84px minmax(0, 1fr) 120px; gap: 10px; align-items: center; font-size: .86rem; margin-top: 6px; }
+            .pv-bar .trilho { height: 14px; border-radius: 7px; background: var(--paper); overflow: hidden; }
+            .pv-bar .trilho i { display: block; height: 100%; border-radius: 7px; background: var(--c); }
+            .pv-bar .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+            .pv-bar .r { color: var(--graphite); }
+            @media (max-width: 520px) { .pv-bar { grid-template-columns: 64px minmax(0, 1fr); } .pv-bar .v { grid-column: 2; text-align: left; margin-top: -4px; } }
+          </style>
+          <h3 id="pv-mes-titulo">Média mensal: geração real e prevista</h3>
+          <div class="pv-mes-linhas" id="pv-mes-linhas"></div>
+          <p class="readout" id="pv-mes-nota" style="color: var(--graphite); margin-top: 18px"></p>
+        </div>
         <div class="lessons" aria-label="Como funciona a previsão">
           <div class="lesson"><span class="p">Dados</span><p>Geração horária real da usina, do ONS, e o tempo da região, do Open-Meteo: irradiância global, direta e difusa, temperatura e nebulosidade.</p></div>
           <div class="lesson"><span class="p">Modelo</span><p>Gradient boosting (scikit-learn) com hora do dia e posição do sol calculada para a usina. Treina com cerca de 90 dias e é avaliado nos últimos 14, que ficam fora do treino.</p></div>
@@ -1719,13 +1740,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   // ---------- previsão solar (IA): ilustrativa até o pipeline publicar data/previsao_solar.json ----------
   var pvCv = document.getElementById('pv-chart'), pvOut = document.getElementById('pv-readout');
   var pvPts = [], pvHover = null, pvGeom = null, pvSc = escala(120);
-  function pvKpis(nmae, ganho, eAmanha, horas, diaSeg) {
+  function pvKpis(nmae, ganho, eAmanha, horas, diaSeg, eRede) {
     document.getElementById('pv-kpis').innerHTML =
       kpi(fmt(nmae, 1) + '%', 'erro médio (nMAE) sem cortes') +
       (ganho === null ? kpi('–', 'comparação com a persistência')
         : ganho >= 0 ? kpi(fmt(ganho, 0) + '%', 'menos erro que a persistência')
         : kpi(fmt(-ganho, 0) + '%', 'mais erro que a persistência')) +
-      kpi(fmt(eAmanha, 0) + ' MWh', 'geração prevista amanhã') +
+      (eRede ? kpi(fmt(eAmanha, 0) + ' MWh', 'pode gerar amanhã · ' + fmt(eRede, 0) + ' MWh devem chegar à rede') : kpi(fmt(eAmanha, 0) + ' MWh', 'geração prevista amanhã')) +
       (diaSeg ? kpi(fmt(diaSeg.nmae_pct, 1) + '%', 'erro real do dia seguinte · ' + diaSeg.dias + ' dias')
               : kpi(fmt(horas, 0), 'horas de treino'));
   }
@@ -1803,6 +1824,11 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       ctx.strokeStyle = c('--grid'); ctx.lineWidth = 2; ctx.beginPath();
       for (var k = iFut; k < n; k++) k === iFut ? ctx.moveTo(X(k), Y(pvPts[k].prev)) : ctx.lineTo(X(k), Y(pvPts[k].prev));
       ctx.stroke();
+      if (pvPts[iFut].rede !== undefined) { // o que deve chegar à rede, descontando os cortes esperados
+        ctx.strokeStyle = c('--wind'); ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.beginPath();
+        for (var q2 = iFut; q2 < n; q2++) q2 === iFut ? ctx.moveTo(X(q2), Y(pvPts[q2].rede)) : ctx.lineTo(X(q2), Y(pvPts[q2].rede));
+        ctx.stroke(); ctx.setLineDash([]);
+      }
     }
     if (pvHover !== null) {
       var p = pvPts[pvHover];
@@ -1815,7 +1841,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     if (pvHover === null) { pvOut.textContent = 'Passe o mouse ou toque no gráfico para ver cada hora.'; return; }
     var p = pvPts[pvHover], quando = (p.fut ? 'amanhã ' : dois(p.t.getDate()) + '/' + dois(p.t.getMonth() + 1) + ' ') + dois(p.t.getHours()) + 'h';
     pvOut.textContent = p.fut
-      ? quando + ' · previsto ' + fmt(p.prev, 1) + ' MW' + (p.ghi !== undefined ? ' · irradiância prevista ' + fmt(p.ghi, 0) + ' W/m²' : '')
+      ? quando + ' · pode gerar ' + fmt(p.prev, 1) + ' MW' + (p.rede !== undefined ? ' · deve chegar à rede ' + fmt(p.rede, 1) + ' MW' : '') + (p.ghi !== undefined ? ' · irradiância prevista ' + fmt(p.ghi, 0) + ' W/m²' : '')
       : quando + ' · real ' + fmt(p.real, 1) + ' MW · previsto ' + fmt(p.prev, 1) + ' MW' +
         (p.corte === 'ons' ? ' · corte do ONS: podia gerar ' + fmt(p.ref, 1) + ' MW (fora da avaliação)'
           : p.corte === 'patamar' ? ' · patamar suspeito de limitação (fora da avaliação)'
@@ -1846,6 +1872,17 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
       .map(function (p) { return { t: lerHora(p[0]), real: Math.max(0, p[1]), prev: Math.max(0, p[2]), fut: false,
                                     ref: p[3] === undefined || p[3] === null ? null : p[3], corte: p[4] || null }; });
     d.amanha.horario.forEach(function (p) { pts.push({ t: lerHora(p[0]), real: null, prev: Math.max(0, p[1]), fut: true, ghi: p[2] }); });
+    if (window.confCache) window.confCache.then(function (conf) {
+      var f = window.fracCorte(conf, d.amanha.data);
+      if (!f.some(function (x) { return x > 0; })) return;
+      var eRede = 0;
+      pvPts.forEach(function (p) { if (p.fut) { p.rede = p.prev * (1 - f[p.t.getHours()]); eRede += p.rede; } });
+      document.getElementById('pv-rede-leg').hidden = false;
+      var mm = d.metricas || {};
+      pvKpis(mm.modelo ? mm.modelo.nmae_pct : 0, mm.ganho_sobre_persistencia_pct === undefined ? null : mm.ganho_sobre_persistencia_pct,
+             d.amanha.energia_mwh, d.horas_treino || 0, mm.dia_seguinte_real, eRede);
+      drawPv();
+    });
     pvPts = pts; pvHover = null;
     pvSc = escala(Math.max.apply(null, pts.map(function (p) { return Math.max(p.prev, p.real || 0, p.ref || 0); })));
     var temCorte = pts.some(function (p) { return p.corte; });
@@ -2296,6 +2333,88 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     if (!d || !d.usinas || !d.usinas.eolica || !d.usinas.solar) { $('conf-titulo').textContent = 'Os dados de restrição ainda não foram publicados pelo pipeline.'; return; }
     dados = d; aplicarPeriodo(); simular();
   }).catch(() => { $('conf-titulo').textContent = 'Não foi possível carregar os dados de restrição.'; });
+}
+</script>
+<script>
+/* ---------- Corte esperado: fração da energia que o ONS cortou em cada hora, nos 30 dias anteriores ---------- */
+window.fracCorte = function (conf, dia, janela) {
+  const cs = conf && conf.usinas && conf.usinas.solar, f = new Array(24).fill(0);
+  if (!cs) return f;
+  janela = janela || 30;
+  const fim = new Date(dia + 'T00:00:00'), ini = new Date(fim.getTime() - janela * 864e5), t0 = new Date(cs.inicio);
+  const soma = new Array(24).fill(0), n = new Array(24).fill(0);
+  cs.disp.forEach((d, i) => {
+    if (d == null || d <= 1) return;
+    const t = new Date(t0.getTime() + i * 36e5);
+    if (t < ini || t >= fim) return;
+    const h = t.getHours(); soma[h] += Math.max(0, d - cs.ger[i]) / d; n[h]++;
+  });
+  for (let h = 0; h < 24; h++) if (n[h] >= 7) f[h] = soma[h] / n[h];
+  return f;
+};
+window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+/* ---------- Previsão: média mensal da geração real e da prevista na véspera ---------- */
+{
+  const $ = (i) => document.getElementById(i);
+  const fmt = (v, d) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const j = (u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  Promise.all([j('data/historico_usinas.json'), j('data/historico_previsao.json'), window.confCache]).then(([real, prev, conf]) => {
+    if (!real || !real.solar || !prev) return;
+    // energia disponível por dia (verificada + cortada pelo ONS), dos dados de confiabilidade
+    const disp = {}, cs = conf && conf.usinas && conf.usinas.solar;
+    if (cs) {
+      const t0 = new Date(cs.inicio);
+      cs.disp.forEach((v, i) => {
+        if (v == null) return;
+        const t = new Date(t0.getTime() + i * 36e5), k = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+        (disp[k] = disp[k] || { n: 0, e: 0 }); disp[k].n++; disp[k].e += v;
+      });
+    }
+    const meses = {};
+    Object.keys(prev).sort().forEach((dia) => {
+      const r = real.solar[dia];
+      if (!r || r.length < 24 || !Array.isArray(prev[dia]) || prev[dia].length < 20) return;
+      const eReal = r.reduce((a, b) => a + b, 0), ePrev = prev[dia].reduce((a, p) => a + Math.max(0, +p[1] || 0), 0);
+      const fc = window.fracCorte(conf, dia), temCorte = fc.some((x) => x > 0);
+      const eRede = prev[dia].reduce((a, p) => a + Math.max(0, +p[1] || 0) * (1 - fc[+p[0]] || 0), 0);
+      const m = dia.slice(0, 7);
+      (meses[m] = meses[m] || { dias: 0, real: 0, prev: 0, abs: 0, dDias: 0, dReal: 0, dDisp: 0, rDias: 0, rReal: 0, rRede: 0, rAbs: 0, rAbsP: 0 });
+      if (temCorte) { meses[m].rDias++; meses[m].rReal += eReal; meses[m].rRede += eRede; meses[m].rAbs += Math.abs(eRede - eReal); meses[m].rAbsP += Math.abs(ePrev - eReal); }
+      meses[m].dias++; meses[m].real += eReal; meses[m].prev += ePrev; meses[m].abs += Math.abs(ePrev - eReal);
+      if (disp[dia] && disp[dia].n >= 24) { meses[m].dDias++; meses[m].dReal += eReal; meses[m].dDisp += Math.max(disp[dia].e, eReal); }
+    });
+    const ks = Object.keys(meses).sort();
+    if (!ks.length) return;
+    const linhas = ks.map((k) => {
+      const m = meses[k], mr = m.real / m.dias, mp = m.prev / m.dias;
+      // disponível: média do real no mês, acrescida do corte proporcional medido nos dias com dado de restrição
+      const md = m.dDias ? mr * (m.dDisp / m.dReal) : null;
+      // prevista com cortes esperados: só nos dias que têm 30 dias de histórico de restrição antes
+      const mc = m.rDias ? mr * (m.rRede / m.rReal) : null;
+      return { k, dias: m.dias, mr, mp, md, mc, dif: mr ? (mp - mr) / mr : 0, difD: md ? (mp - md) / md : null,
+               difC: mc ? (mc - mr) / mr : null, erro: m.real ? m.abs / m.real : 0,
+               erroC: m.rReal ? m.rAbs / m.rReal : null, erroPC: m.rReal ? m.rAbsP / m.rReal : null };
+    });
+    const topo = Math.max(...linhas.map((l) => Math.max(l.mr, l.mp, l.md || 0, l.mc || 0))) || 1;
+    const nomeMes = (k) => MESES[+k.slice(5, 7) - 1] + ' de ' + k.slice(0, 4);
+    const difTxt = (d) => d >= 0 ? 'previsão ' + fmt(100 * d, 1) + '% acima do real' : 'previsão ' + fmt(-100 * d, 1) + '% abaixo do real';
+    $('pv-mes-linhas').innerHTML = linhas.map((l) =>
+      '<div><div class="pv-mes-cab"><b>' + nomeMes(l.k) + '</b><span>' + l.dias + (l.dias === 1 ? ' dia comparado' : ' dias comparados') + ' · <span class="pv-dif">' + difTxt(l.dif) + '</span></span></div>' +
+      '<div class="pv-bar"><span class="r">Real</span><span class="trilho"><i style="--c: var(--ink); width:' + (100 * l.mr / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mr) + ' MWh/dia</span></div>' +
+      (l.md ? '<div class="pv-bar"><span class="r">Sem cortes</span><span class="trilho"><i style="--c: color-mix(in srgb, var(--ink) 35%, transparent); width:' + (100 * l.md / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.md) + ' MWh/dia</span></div>' : '') +
+      '<div class="pv-bar"><span class="r">Prevista</span><span class="trilho"><i style="--c: var(--solar); width:' + (100 * l.mp / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mp) + ' MWh/dia</span></div>' +
+      (l.mc ? '<div class="pv-bar"><span class="r">Com cortes</span><span class="trilho"><i style="--c: var(--wind); width:' + (100 * l.mc / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mc) + ' MWh/dia</span></div>' : '') +
+      '<div class="pv-bar"><span></span><span class="r" style="grid-column: 2 / -1">' + (l.difD != null ? 'Contra o que a usina podia gerar sem os cortes, a previsão fica ' + fmt(Math.abs(100 * l.difD), 1) + '% ' + (l.difD >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difC != null ? 'Descontando os cortes esperados, a previsão fica ' + fmt(Math.abs(100 * l.difC), 1) + '% ' + (l.difC >= 0 ? 'acima' : 'abaixo') + ' do real, e o erro de cada dia cai de ' + fmt(100 * l.erroPC, 1) + '% para ' + fmt(100 * l.erroC, 1) + '%.' : 'Erro médio de cada dia: ' + fmt(100 * l.erro, 1) + '% da energia real.') + '</span></div></div>'
+    ).join('');
+    const ult = linhas[linhas.length - 1];
+    $('pv-mes-titulo').textContent = 'Em ' + MESES[+ult.k.slice(5, 7) - 1] + ', a previsão ficou ' + fmt(Math.abs(100 * ult.dif), 1) + '% ' + (ult.dif >= 0 ? 'acima' : 'abaixo') + ' da geração real' +
+      (ult.difC != null ? '; descontando os cortes esperados do ONS, ' + fmt(Math.abs(100 * ult.difC), 1) + '% ' + (ult.difC >= 0 ? 'acima' : 'abaixo') + '.'
+        : ult.difD != null ? ', mas só ' + fmt(Math.abs(100 * ult.difD), 1) + '% ' + (ult.difD >= 0 ? 'acima' : 'abaixo') + ' do que a usina podia gerar sem os cortes do ONS.' : ', na média diária.');
+    $('pv-mes-nota').textContent = 'Prevista é a previsão que o site publicou na véspera, com o tempo ainda previsto; real é a geração verificada pelo ONS no Complexo Solar Janaúba. Sem cortes é o real somado à energia que o ONS mandou cortar, a geração que a usina podia ter entregue e que o modelo tenta prever. Com cortes é a prevista descontando, hora a hora, a fração que o ONS cortou em média nos 30 dias anteriores. A diferença entre real e sem cortes é o efeito dos cortes; a que sobra entre sem cortes e prevista é o erro do modelo e da previsão do tempo. Só entram os dias com as duas curvas completas.';
+    $('pv-mes').hidden = false;
+  });
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
