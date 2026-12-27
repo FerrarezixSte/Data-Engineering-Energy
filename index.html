@@ -2360,16 +2360,19 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
   const fmt = (v, d) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const j = (u) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  Promise.all([j('data/historico_usinas.json'), j('data/historico_previsao.json'), window.confCache]).then(([real, prev, conf]) => {
+  Promise.all([j('data/historico_usinas.json'), j('data/historico_previsao.json'), window.confCache, j('data/previsao_solar.json')]).then(([real, prev, conf, meta]) => {
     if (!real || !real.solar || !prev) return;
+    // capacidade usada no nMAE: a mesma do modelo, como no quadro de erros acima
+    const cap = (meta && meta.capacidade_ref_mw) || (real.usinas && real.usinas.solar && real.usinas.solar.capacidade_mw) || 0;
     // energia disponível por dia (verificada + cortada pelo ONS), dos dados de confiabilidade
-    const disp = {}, cs = conf && conf.usinas && conf.usinas.solar;
+    const disp = {}, corteH = {}, cs = conf && conf.usinas && conf.usinas.solar;
     if (cs) {
       const t0 = new Date(cs.inicio);
       cs.disp.forEach((v, i) => {
         if (v == null) return;
         const t = new Date(t0.getTime() + i * 36e5), k = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
         (disp[k] = disp[k] || { n: 0, e: 0 }); disp[k].n++; disp[k].e += v;
+        (corteH[k] = corteH[k] || new Array(24).fill(null))[t.getHours()] = cs.corte ? cs.corte[i] : null;
       });
     }
     const meses = {};
@@ -2380,9 +2383,20 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
       const fc = window.fracCorte(conf, dia), temCorte = fc.some((x) => x > 0);
       const eRede = prev[dia].reduce((a, p) => a + Math.max(0, +p[1] || 0) * (1 - fc[+p[0]] || 0), 0);
       const m = dia.slice(0, 7);
-      (meses[m] = meses[m] || { dias: 0, real: 0, prev: 0, abs: 0, dDias: 0, dReal: 0, dDisp: 0, rDias: 0, rReal: 0, rRede: 0, rAbs: 0, rAbsP: 0 });
+      (meses[m] = meses[m] || { dias: 0, real: 0, prev: 0, abs: 0, dDias: 0, dReal: 0, dDisp: 0, rDias: 0, rReal: 0, rRede: 0, rAbs: 0, rAbsP: 0, sN: 0, sReal: 0, sPrev: 0, sAbs: 0, sDias: 0 });
       if (temCorte) { meses[m].rDias++; meses[m].rReal += eReal; meses[m].rRede += eRede; meses[m].rAbs += Math.abs(eRede - eReal); meses[m].rAbsP += Math.abs(ePrev - eReal); }
       meses[m].dias++; meses[m].real += eReal; meses[m].prev += ePrev; meses[m].abs += Math.abs(ePrev - eReal);
+      // só as horas de sol em que o ONS não registrou corte, como na avaliação do modelo
+      const ch = corteH[dia];
+      if (ch) {
+        let usou = false;
+        prev[dia].forEach((p) => {
+          const h = +p[0], pv = Math.max(0, +p[1] || 0), rv = r[h] || 0;
+          if (ch[h] !== 0 || (pv < 1 && rv < 1)) return;
+          usou = true; meses[m].sN++; meses[m].sReal += rv; meses[m].sPrev += pv; meses[m].sAbs += Math.abs(pv - rv);
+        });
+        if (usou) meses[m].sDias++;
+      }
       if (disp[dia] && disp[dia].n >= 24) { meses[m].dDias++; meses[m].dReal += eReal; meses[m].dDisp += Math.max(disp[dia].e, eReal); }
     });
     const ks = Object.keys(meses).sort();
@@ -2395,24 +2409,28 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
       const mc = m.rDias ? mr * (m.rRede / m.rReal) : null;
       return { k, dias: m.dias, mr, mp, md, mc, dif: mr ? (mp - mr) / mr : 0, difD: md ? (mp - md) / md : null,
                difC: mc ? (mc - mr) / mr : null, erro: m.real ? m.abs / m.real : 0,
-               erroC: m.rReal ? m.rAbs / m.rReal : null, erroPC: m.rReal ? m.rAbsP / m.rReal : null };
+               erroC: m.rReal ? m.rAbs / m.rReal : null, erroPC: m.rReal ? m.rAbsP / m.rReal : null,
+               difS: m.sReal ? (m.sPrev - m.sReal) / m.sReal : null, nmaeS: m.sN && cap ? m.sAbs / m.sN / cap : null, sN: m.sN };
     });
     const topo = Math.max(...linhas.map((l) => Math.max(l.mr, l.mp, l.md || 0, l.mc || 0))) || 1;
     const nomeMes = (k) => MESES[+k.slice(5, 7) - 1] + ' de ' + k.slice(0, 4);
     const difTxt = (d) => d >= 0 ? 'previsão ' + fmt(100 * d, 1) + '% acima do real' : 'previsão ' + fmt(-100 * d, 1) + '% abaixo do real';
     $('pv-mes-linhas').innerHTML = linhas.map((l) =>
-      '<div><div class="pv-mes-cab"><b>' + nomeMes(l.k) + '</b><span>' + l.dias + (l.dias === 1 ? ' dia comparado' : ' dias comparados') + ' · <span class="pv-dif">' + difTxt(l.dif) + '</span></span></div>' +
+      '<div><div class="pv-mes-cab"><b>' + nomeMes(l.k) + '</b><span>' + l.dias + (l.dias === 1 ? ' dia comparado' : ' dias comparados') + ' · <span class="pv-dif">' + (l.difS != null ? 'nas horas sem corte: ' + difTxt(l.difS) : difTxt(l.dif)) + '</span></span></div>' +
       '<div class="pv-bar"><span class="r">Real</span><span class="trilho"><i style="--c: var(--ink); width:' + (100 * l.mr / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mr) + ' MWh/dia</span></div>' +
       (l.md ? '<div class="pv-bar"><span class="r">Sem cortes</span><span class="trilho"><i style="--c: color-mix(in srgb, var(--ink) 35%, transparent); width:' + (100 * l.md / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.md) + ' MWh/dia</span></div>' : '') +
       '<div class="pv-bar"><span class="r">Prevista</span><span class="trilho"><i style="--c: var(--solar); width:' + (100 * l.mp / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mp) + ' MWh/dia</span></div>' +
       (l.mc ? '<div class="pv-bar"><span class="r">Com cortes</span><span class="trilho"><i style="--c: var(--wind); width:' + (100 * l.mc / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mc) + ' MWh/dia</span></div>' : '') +
-      '<div class="pv-bar"><span></span><span class="r" style="grid-column: 2 / -1">' + (l.difD != null ? 'Contra o que a usina podia gerar sem os cortes, a previsão fica ' + fmt(Math.abs(100 * l.difD), 1) + '% ' + (l.difD >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difC != null ? 'Descontando os cortes esperados, a previsão fica ' + fmt(Math.abs(100 * l.difC), 1) + '% ' + (l.difC >= 0 ? 'acima' : 'abaixo') + ' do real, e o erro de cada dia cai de ' + fmt(100 * l.erroPC, 1) + '% para ' + fmt(100 * l.erroC, 1) + '%.' : 'Erro médio de cada dia: ' + fmt(100 * l.erro, 1) + '% da energia real.') + '</span></div></div>'
+      '<div class="pv-bar"><span></span><span class="r" style="grid-column: 2 / -1">' + (l.difS != null ? 'Nas ' + fmt(l.sN) + ' horas de sol sem corte do ONS, a previsão ficou ' + fmt(Math.abs(100 * l.difS), 1) + '% ' + (l.difS >= 0 ? 'acima' : 'abaixo') + ' do real' + (l.nmaeS != null ? ', com erro médio (nMAE) de ' + fmt(100 * l.nmaeS, 1) + '%, a mesma conta do quadro acima' : '') + '. No dia inteiro, com os cortes, ' + fmt(Math.abs(100 * l.dif), 1) + '% ' + (l.dif >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difD != null ? 'Contra o que a usina podia gerar sem os cortes, a previsão fica ' + fmt(Math.abs(100 * l.difD), 1) + '% ' + (l.difD >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difC != null ? 'Descontando os cortes esperados, a previsão fica ' + fmt(Math.abs(100 * l.difC), 1) + '% ' + (l.difC >= 0 ? 'acima' : 'abaixo') + ' do real, e o erro de cada dia cai de ' + fmt(100 * l.erroPC, 1) + '% para ' + fmt(100 * l.erroC, 1) + '%.' : 'Erro médio de cada dia: ' + fmt(100 * l.erro, 1) + '% da energia real.') + '</span></div></div>'
     ).join('');
     const ult = linhas[linhas.length - 1];
-    $('pv-mes-titulo').textContent = 'Em ' + MESES[+ult.k.slice(5, 7) - 1] + ', a previsão ficou ' + fmt(Math.abs(100 * ult.dif), 1) + '% ' + (ult.dif >= 0 ? 'acima' : 'abaixo') + ' da geração real' +
+    $('pv-mes-titulo').textContent = ult.difS != null
+      ? 'Em ' + MESES[+ult.k.slice(5, 7) - 1] + ', nas horas sem corte do ONS, a previsão ficou ' + fmt(Math.abs(100 * ult.difS), 1) + '% ' + (ult.difS >= 0 ? 'acima' : 'abaixo') + ' da geração real' +
+        (ult.nmaeS != null ? ', com erro médio de ' + fmt(100 * ult.nmaeS, 1) + '%' : '') + '; no dia inteiro, com os cortes, ' + fmt(Math.abs(100 * ult.dif), 1) + '% ' + (ult.dif >= 0 ? 'acima' : 'abaixo') + '.'
+      : 'Em ' + MESES[+ult.k.slice(5, 7) - 1] + ', a previsão ficou ' + fmt(Math.abs(100 * ult.dif), 1) + '% ' + (ult.dif >= 0 ? 'acima' : 'abaixo') + ' da geração real' +
       (ult.difC != null ? '; descontando os cortes esperados do ONS, ' + fmt(Math.abs(100 * ult.difC), 1) + '% ' + (ult.difC >= 0 ? 'acima' : 'abaixo') + '.'
         : ult.difD != null ? ', mas só ' + fmt(Math.abs(100 * ult.difD), 1) + '% ' + (ult.difD >= 0 ? 'acima' : 'abaixo') + ' do que a usina podia gerar sem os cortes do ONS.' : ', na média diária.');
-    $('pv-mes-nota').textContent = 'Prevista é a previsão que o site publicou na véspera, com o tempo ainda previsto; real é a geração verificada pelo ONS no Complexo Solar Janaúba. Sem cortes é o real somado à energia que o ONS mandou cortar, a geração que a usina podia ter entregue e que o modelo tenta prever. Com cortes é a prevista descontando, hora a hora, a fração que o ONS cortou em média nos 30 dias anteriores. A diferença entre real e sem cortes é o efeito dos cortes; a que sobra entre sem cortes e prevista é o erro do modelo e da previsão do tempo. Só entram os dias com as duas curvas completas.';
+    $('pv-mes-nota').textContent = 'Horas sem corte são as horas de sol em que o ONS não registrou corte, o mesmo critério do erro no quadro acima; o nMAE divide o erro médio de cada hora pela capacidade da usina. Prevista é a previsão que o site publicou na véspera, com o tempo ainda previsto; real é a geração verificada pelo ONS no Complexo Solar Janaúba. Sem cortes é o real somado à energia que o ONS mandou cortar, a geração que a usina podia ter entregue e que o modelo tenta prever. Com cortes é a prevista descontando, hora a hora, a fração que o ONS cortou em média nos 30 dias anteriores. A diferença entre real e sem cortes é o efeito dos cortes; a que sobra entre sem cortes e prevista é o erro do modelo e da previsão do tempo. Só entram os dias com as duas curvas completas.';
     $('pv-mes').hidden = false;
   });
 }
