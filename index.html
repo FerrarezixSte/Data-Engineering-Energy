@@ -2375,15 +2375,24 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
         (corteH[k] = corteH[k] || new Array(24).fill(null))[t.getHours()] = cs.corte ? cs.corte[i] : null;
       });
     }
+    // sem 30 dias de histórico antes (outubro), usa a fração média dos primeiros 30 dias de dados de restrição
+    let fcIni = null;
+    if (cs) {
+      const tf = new Date(new Date(cs.inicio).getTime() + 30 * 864e5);
+      fcIni = window.fracCorte(conf, tf.getFullYear() + '-' + String(tf.getMonth() + 1).padStart(2, '0') + '-' + String(tf.getDate()).padStart(2, '0'));
+      if (!fcIni.some((x) => x > 0)) fcIni = null;
+    }
     const meses = {};
     Object.keys(prev).sort().forEach((dia) => {
       const r = real.solar[dia];
       if (!r || r.length < 24 || !Array.isArray(prev[dia]) || prev[dia].length < 20) return;
       const eReal = r.reduce((a, b) => a + b, 0), ePrev = prev[dia].reduce((a, p) => a + Math.max(0, +p[1] || 0), 0);
-      const fc = window.fracCorte(conf, dia), temCorte = fc.some((x) => x > 0);
+      let fc = window.fracCorte(conf, dia), temCorte = fc.some((x) => x > 0), usaIni = false;
+      if (!temCorte && fcIni) { fc = fcIni; temCorte = true; usaIni = true; }
       const eRede = prev[dia].reduce((a, p) => a + Math.max(0, +p[1] || 0) * (1 - fc[+p[0]] || 0), 0);
       const m = dia.slice(0, 7);
-      (meses[m] = meses[m] || { dias: 0, real: 0, prev: 0, abs: 0, dDias: 0, dReal: 0, dDisp: 0, rDias: 0, rReal: 0, rRede: 0, rAbs: 0, rAbsP: 0, sN: 0, sReal: 0, sPrev: 0, sAbs: 0, sDias: 0 });
+      (meses[m] = meses[m] || { dias: 0, real: 0, prev: 0, abs: 0, dDias: 0, dReal: 0, dDisp: 0, rDias: 0, rReal: 0, rRede: 0, rAbs: 0, rAbsP: 0, sN: 0, sReal: 0, sPrev: 0, sAbs: 0, sDias: 0, rIni: 0 });
+      if (usaIni) meses[m].rIni++;
       if (temCorte) { meses[m].rDias++; meses[m].rReal += eReal; meses[m].rRede += eRede; meses[m].rAbs += Math.abs(eRede - eReal); meses[m].rAbsP += Math.abs(ePrev - eReal); }
       meses[m].dias++; meses[m].real += eReal; meses[m].prev += ePrev; meses[m].abs += Math.abs(ePrev - eReal);
       // só as horas de sol em que o ONS não registrou corte, como na avaliação do modelo
@@ -2410,7 +2419,7 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
       return { k, dias: m.dias, mr, mp, md, mc, dif: mr ? (mp - mr) / mr : 0, difD: md ? (mp - md) / md : null,
                difC: mc ? (mc - mr) / mr : null, erro: m.real ? m.abs / m.real : 0,
                erroC: m.rReal ? m.rAbs / m.rReal : null, erroPC: m.rReal ? m.rAbsP / m.rReal : null,
-               difS: m.sReal ? (m.sPrev - m.sReal) / m.sReal : null, nmaeS: m.sN && cap ? m.sAbs / m.sN / cap : null, sN: m.sN };
+               difS: m.sReal ? (m.sPrev - m.sReal) / m.sReal : null, nmaeS: m.sN && cap ? m.sAbs / m.sN / cap : null, sN: m.sN, rIni: m.rIni };
     });
     const topo = Math.max(...linhas.map((l) => Math.max(l.mr, l.mp, l.md || 0, l.mc || 0))) || 1;
     const nomeMes = (k) => MESES[+k.slice(5, 7) - 1] + ' de ' + k.slice(0, 4);
@@ -2421,7 +2430,7 @@ window.confCache = fetch('data/confiabilidade.json', { cache: 'no-store' }).then
       (l.md ? '<div class="pv-bar"><span class="r">Sem cortes</span><span class="trilho"><i style="--c: color-mix(in srgb, var(--ink) 35%, transparent); width:' + (100 * l.md / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.md) + ' MWh/dia</span></div>' : '') +
       '<div class="pv-bar"><span class="r">Prevista</span><span class="trilho"><i style="--c: var(--solar); width:' + (100 * l.mp / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mp) + ' MWh/dia</span></div>' +
       (l.mc ? '<div class="pv-bar"><span class="r">Com cortes</span><span class="trilho"><i style="--c: var(--wind); width:' + (100 * l.mc / topo).toFixed(1) + '%"></i></span><span class="v">' + fmt(l.mc) + ' MWh/dia</span></div>' : '') +
-      '<div class="pv-bar"><span></span><span class="r" style="grid-column: 2 / -1">' + (l.difS != null ? 'Nas ' + fmt(l.sN) + ' horas de sol sem corte do ONS, a previsão ficou ' + fmt(Math.abs(100 * l.difS), 1) + '% ' + (l.difS >= 0 ? 'acima' : 'abaixo') + ' do real' + (l.nmaeS != null ? ', com erro médio (nMAE) de ' + fmt(100 * l.nmaeS, 1) + '%, a mesma conta do quadro acima' : '') + '. No dia inteiro, com os cortes, ' + fmt(Math.abs(100 * l.dif), 1) + '% ' + (l.dif >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difD != null ? 'Contra o que a usina podia gerar sem os cortes, a previsão fica ' + fmt(Math.abs(100 * l.difD), 1) + '% ' + (l.difD >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difC != null ? 'Descontando os cortes esperados, a previsão fica ' + fmt(Math.abs(100 * l.difC), 1) + '% ' + (l.difC >= 0 ? 'acima' : 'abaixo') + ' do real, e o erro de cada dia cai de ' + fmt(100 * l.erroPC, 1) + '% para ' + fmt(100 * l.erroC, 1) + '%.' : 'Erro médio de cada dia: ' + fmt(100 * l.erro, 1) + '% da energia real.') + '</span></div></div>'
+      '<div class="pv-bar"><span></span><span class="r" style="grid-column: 2 / -1">' + (l.difS != null ? 'Nas ' + fmt(l.sN) + ' horas de sol sem corte do ONS, a previsão ficou ' + fmt(Math.abs(100 * l.difS), 1) + '% ' + (l.difS >= 0 ? 'acima' : 'abaixo') + ' do real' + (l.nmaeS != null ? ', com erro médio (nMAE) de ' + fmt(100 * l.nmaeS, 1) + '%, a mesma conta do quadro acima' : '') + '. No dia inteiro, com os cortes, ' + fmt(Math.abs(100 * l.dif), 1) + '% ' + (l.dif >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difD != null ? 'Contra o que a usina podia gerar sem os cortes, a previsão fica ' + fmt(Math.abs(100 * l.difD), 1) + '% ' + (l.difD >= 0 ? 'acima' : 'abaixo') + '. ' : '') + (l.difC != null ? 'Descontando os cortes esperados, a previsão fica ' + fmt(Math.abs(100 * l.difC), 1) + '% ' + (l.difC >= 0 ? 'acima' : 'abaixo') + ' do real, e o erro de cada dia cai de ' + fmt(100 * l.erroPC, 1) + '% para ' + fmt(100 * l.erroC, 1) + '%.' + (l.rIni ? ' Como ainda não havia 30 dias de histórico de cortes antes, os cortes esperados ' + (l.rIni === l.dias ? 'deste mês' : 'de ' + l.rIni + (l.rIni === 1 ? ' dia' : ' dias')) + ' usam a média dos primeiros 30 dias de dados.' : '') : 'Erro médio de cada dia: ' + fmt(100 * l.erro, 1) + '% da energia real.') + '</span></div></div>'
     ).join('');
     const ult = linhas[linhas.length - 1];
     $('pv-mes-titulo').textContent = ult.difS != null
